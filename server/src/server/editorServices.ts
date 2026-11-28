@@ -618,21 +618,17 @@ export class ProjectService {
             (!this.globalCacheLocationDirectoryPath ||
                 !startsWith(info.path, this.globalCacheLocationDirectoryPath))
         ) {
-            const indexOfNodeModules = info.fileName.indexOf("/node_modules/");
-            if (!this.host.getModifiedTime || indexOfNodeModules === -1) {
-                info.fileWatcher = this.watchFactory.watchFile(
-                    info.fileName,
-                    (_fileName, eventKind) => this.onSourceFileChanged(info, eventKind),
-                    PollingInterval.Medium,
-                    this.hostConfiguration.watchOptions,
-                    WatchType.ClosedScriptInfo,
-                );
-            }
-            else {
-                Debug.fail("not supported");
-                // info.mTime = this.getModifiedTime(info);
-                // info.fileWatcher = this.watchClosedScriptInfoInNodeModules(info.fileName.substring(0, indexOfNodeModules));
-            }
+            // Files under node_modules get an ordinary file watcher. tsserver shares one
+            // directory watcher per node_modules folder instead, but that was never ported,
+            // and the bundled efun declarations live under node_modules whenever the server
+            // is installed from npm.
+            info.fileWatcher = this.watchFactory.watchFile(
+                info.fileName,
+                (_fileName, eventKind) => this.onSourceFileChanged(info, eventKind),
+                PollingInterval.Medium,
+                this.hostConfiguration.watchOptions,
+                WatchType.ClosedScriptInfo,
+            );
         }
     }
 
