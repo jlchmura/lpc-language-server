@@ -292,6 +292,7 @@
         "@typescript-eslint/eslint-plugin": "^5.54.0",
         "@typescript-eslint/parser": "^5.54.0",
         "@vitest/coverage-v8": "^5.1.1",
+        "@vscode/vsce": "^4.1.1",
         "esbuild": "^0.28.2",
         "eslint": "^8.35.0",
         "magic-string": "^1.4.5",
@@ -302,17 +303,19 @@
         "ts-node": "10.9.2",
         "typescript": "^7.0.2",
         "vite": "^8.3.8",
-        "vitest": "^5.1.1",
-        "vsce": "^2.15.0"
+        "vitest": "^5.1.1"
     },
     "dependencies": {
-        "@actions/core": "^1.11.1",
-        "@actions/github": "^6.0.0",
         "ansi-styles": "^6.2.1",
         "comment-parser": "^1.4.1",
-        "glob": "^10.3.15",
+        "glob": "^14.0.7",
         "jsonc-parser": "^3.3.1",
         "setimmediate": "^1.0.5",
         "vscode-uri": "^3.0.8"
+    },
+    "overrides": {
+        "@vscode/vsce": {
+            "minimatch": "^11.0.9"
+        }
     }
 }
