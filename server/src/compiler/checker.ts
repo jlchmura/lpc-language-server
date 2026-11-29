@@ -16223,6 +16223,43 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
         }
     }
 
+    /**
+     * LDMud's sscanf knows only %d, %D, %U, %s and %t, each with the modifiers `+ ! ~ * .`
+     * and a field size, plus the literal %%. Any other conversion compiles, then raises
+     * "Bad type : '%f' in sscanf fmt string." once the match reaches it (efuns.c,
+     * sscanf_match_percent). FluffOS does have %f, %x and %c, so this is LDMud only.
+     *
+     * Only a literal format is visible here, and the callee must be the efun, so a mudlib
+     * function that happens to be named sscanf is left alone.
+     */
+    function checkLDMudSscanfFormat(node: CallExpression, signature: Signature) {
+        if (languageVariant !== LanguageVariant.LDMud) return;
+
+        const decl = signature.declaration;
+        if (!decl || !getSourceFileOfNode(decl).isDefaultLib) return;
+        const name = getNameOfDeclaration(decl);
+        if (!name || !isIdentifier(name) || name.text !== "sscanf") return;
+
+        const format = node.arguments?.[1];
+        if (!format || !isStringLiteral(format)) return;
+
+        const text = format.text;
+        for (let i = text.indexOf("%"); i >= 0; i = text.indexOf("%", i)) {
+            if (text[i + 1] === "%") {
+                i += 2;
+                continue;
+            }
+            let end = i + 1;
+            while (end < text.length && "+!~*.0123456789".includes(text[end])) end++;
+            // A `%` left at the end of the format has no conversion at all: also "Bad type".
+            if (end >= text.length || !"dDUst".includes(text[end])) {
+                error(format, Diagnostics._0_in_an_sscanf_format_is_not_supported_by_LDMud_the_call_fails_at_runtime_Bad_type, text.slice(i, end + 1));
+                return;
+            }
+            i = end + 1;
+        }
+    }
+
     function checkACatchExpression(node: ACatchExpression, checkMode?: CheckMode): Type {
         checkAsyncSuspensionContext(node);
 
@@ -17863,6 +17900,7 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
             }
             
             checkPromiseCombinatorArgument(node, signature);
+            checkLDMudSscanfFormat(node, signature);
 
             const fnName = getNameOfDeclaration(node.expression);                        
             const nameStr = fnName && isIdentifier(fnName) ? fnName.text : undefined;
