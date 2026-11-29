@@ -17,8 +17,8 @@ const FluffOS = lpc.LanguageVariant.FluffOS;
 
 const formatCodes = [9090, 9091];
 
-function check(source: string, driverType: lpc.LanguageVariant): lpc.Diagnostic[] {
-    const { program } = createTestProgram({ [VIRTUAL]: source }, { driverType });
+function check(source: string, driverType: lpc.LanguageVariant, typeChecking?: "strict" | "driver"): lpc.Diagnostic[] {
+    const { program } = createTestProgram({ [VIRTUAL]: source }, { driverType, typeChecking });
     return program.getSemanticDiagnostics(program.getSourceFile(VIRTUAL)!).filter(d => formatCodes.includes(d.code));
 }
 
@@ -188,6 +188,17 @@ describe("format strings", () => {
 
         it("leaves a spread before the format alone", () => {
             expect(problems(`string f(mixed *args) { return sprintf(args..., "%u"); }`, LDMud)).toEqual([]);
+        });
+
+        // The driver fails on these whatever it type checks, so driver mode reports them too,
+        // even in a function without a return type, which the driver doesn't type check.
+        it.each([
+            ["LDMud", LDMud, `f(n) { return sprintf("%u", n); }`],
+            ["FluffOS", FluffOS, `f(n) { return sprintf("%u", n); }`],
+            ["LDMud weak_types", LDMud, `#pragma weak_types\nf(s) { mixed a; return sscanf(s, "%f", a); }`],
+            ["FluffOS sscanf", FluffOS, `f(s) { mixed a; return sscanf(s, "%c", a); }`],
+        ])("reports in driver mode: %s", (_name, driver, source) => {
+            expect(check(source, driver, "driver")).toHaveLength(1);
         });
 
         it("leaves a mudlib function with an efun's name alone", () => {
