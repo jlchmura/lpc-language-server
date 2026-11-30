@@ -11733,6 +11733,9 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
                 error(getNameOfDeclaration(declaration) || declaration, Diagnostics.Duplicate_function_implementation);
             });
         }
+        else if (bodyDeclaration && languageVariant === LanguageVariant.LDMud) {
+            checkNoPrototypeAfterDefinition(symbol, bodyDeclaration, functionDeclarations);
+        }
 
         if (hasNonAmbientClass && !isConstructor && symbol.flags & SymbolFlags.Function && declarations) {
             // const relatedDiagnostics = filter(declarations, d => d.kind === SyntaxKind.ClassDeclaration)
@@ -17327,6 +17330,23 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
         if (!definition?.type || getSourceFileOfNode(definition) !== getSourceFileOfNode(node)) return;
         if (comesBeforeInCompileOrder(definition, node)) return;
         error(right, Diagnostics.Struct_0_has_no_member_1_here_it_is_only_defined_later_in_this_program, idText(definition.name as Identifier), idText(right));
+    }
+
+    /**
+     * LDMud compiles a program top to bottom, and its define_new_function refuses any
+     * declaration of a function the program has already defined: a prototype that comes
+     * after the definition -- in the file or from an include below it -- is "Redeclaration
+     * of function f." (prolang.y). A prototype before it, a repeated one, or one of an
+     * inherited function is fine. FluffOS skips a late prototype, so this is LDMud only.
+     */
+    function checkNoPrototypeAfterDefinition(symbol: Symbol, definition: FunctionLikeDeclaration, declarations: Declaration[]) {
+        const file = getSourceFileOfNode(definition);
+        for (const prototype of declarations) {
+            if (prototype === definition || !isFunctionDeclaration(prototype) || nodeIsPresent(prototype.body)) continue;
+            if (getSourceFileOfNode(prototype) !== file || !comesBeforeInCompileOrder(definition, prototype)) continue;
+            const diagnostic = error(getNameOfDeclaration(prototype) || prototype, Diagnostics.Redeclaration_of_function_0_a_prototype_must_come_before_the_function_s_definition, symbolName(symbol));
+            addRelatedInfo(diagnostic, createDiagnosticForNode(getNameOfDeclaration(definition) || definition, Diagnostics._0_is_declared_here, symbolName(symbol)));
+        }
     }
 
     function comesBeforeInCompileOrder(node: Node, other: Node): boolean {
