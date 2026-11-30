@@ -83,6 +83,59 @@ describe.each([
         });
     });
 
+    // LDMud's define_new_function refuses any declaration of a function this program has
+    // already defined, so a prototype must come before the definition. FluffOS's returns
+    // early for a late prototype and only refuses a second definition.
+    describe("a prototype after the definition", () => {
+        const late = isLD ? [9092] : [];
+        const base = { "base.c": `int f() { return 1; }\n` };
+
+        it(isLD ? "is rejected" : "is accepted", () => {
+            expect(codes(driver, `int f() { return 1; }\nint f();\n`)).toEqual(late);
+            expect(codes(driver, `int f() { return 1; }\nint g() { return f(); }\nint f();\n`)).toEqual(late);
+            expect(codes(driver, `private int f() { return 1; }\nint f();\n`)).toEqual(late);
+            expect(codes(driver, `int f() { return 1; }\nvarargs int f(int x);\n`)).toEqual(late);
+        });
+
+        it(isLD ? "is rejected after an override of an inherited function" : "is accepted after an override of an inherited function", () => {
+            expect(codes(driver, `inherit "/base";\nint f() { return 2; }\nint f();\n`, base)).toEqual(late);
+        });
+
+        it(isLD ? "is rejected from an include that comes after the definition" : "is accepted from an include that comes after the definition", () => {
+            // The error is in the header, so the file gets the usual 9025 with it attached.
+            const { ls, abs } = createTestLanguageService({ "test.c": `int f() { return 1; }\n#include "/proto.h"\n`, "proto.h": `int f();\n` }, { driverType: driver });
+            const diags = ls.getSemanticDiagnostics(abs("test.c"));
+            expect(diags.map(d => d.code)).toEqual(isLD ? [9025] : []);
+            expect(diags.flatMap(d => d.relatedInformation ?? []).map(r => r.code)).toEqual(isLD ? [9092] : []);
+        });
+
+        if (isLD) {
+            it("names the function and points at the definition", () => {
+                const { ls, abs } = createTestLanguageService({ "test.c": `int f() { return 1; }\nint f();\n` }, { driverType: driver });
+                const [diagnostic] = ls.getSemanticDiagnostics(abs("test.c"));
+                expect(codeAndMessage(diagnostic)).toBe("9092: Redeclaration of function 'f': a prototype must come before the function's definition.");
+                expect(ls.getProgram().getSourceFile(abs("test.c"))!.getLineAndCharacterOfPosition(diagnostic.start!).line).toBe(1);
+                expect(diagnostic.relatedInformation?.map(r => lpc.flattenDiagnosticMessageText(r.messageText, " "))).toEqual(["'f' is declared here."]);
+            });
+
+            it("is reported in driver mode too", () => {
+                expect(diagnostics(driver, `int f() { return 1; }\nint f();\n`, {}, "driver").map(d => Number(d.slice(0, 4)))).toEqual([9092]);
+            });
+        }
+
+        it("is fine before the definition, repeated, or for an inherited function", () => {
+            expect(codes(driver, `int f();\nint f() { return 1; }\nint check() { return f(); }\n`)).toEqual([]);
+            expect(codes(driver, `int f();\nint f();\nint f() { return 1; }\n`)).toEqual([]);
+            expect(codes(driver, `inherit "/base";\nint f();\nint f() { return 2; }\n`, base)).toEqual([]);
+            expect(codes(driver, `inherit "/base";\nint f();\n`, base)).toEqual([]);
+            expect(codes(driver, `#include "/proto.h"\nint f() { return 1; }\n`, { "proto.h": `int f();\n` })).toEqual([]);
+        });
+
+        it("adds nothing to a second definition", () => {
+            expect(codes(driver, `int f() { return 1; }\nint f() { return 2; }\n`)).toEqual([2393, 2393]);
+        });
+    });
+
     describe("a return with no value", () => {
         const expected = isLD ? [9070] : [9071];
 
