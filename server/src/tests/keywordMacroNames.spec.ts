@@ -24,3 +24,41 @@ describe("a macro named after a keyword", () => {
         ]);
     });
 });
+
+/**
+ * Both drivers read a macro parameter as a plain word (GETALPHA in LDMud's lex.c and FluffOS's
+ * lex.cc), so a keyword is a parameter name too. A keyword parameter used to come out with no
+ * name, and expanding the macro crashed the server (#495).
+ */
+describe.each([lpc.LanguageVariant.LDMud, lpc.LanguageVariant.FluffOS])("a macro parameter named after a keyword (%s)", (driverType) => {
+    it("is substituted where the macro is expanded", () => {
+        expect(diagnosticsFor(`#define F_MAX_REMEMBERED(int, wis) ((((int) + (wis)) / 3) + 10)\nint test() { return F_MAX_REMEMBERED(10, 12); }\n`, driverType)).toEqual([]);
+        expect(diagnosticsFor(`#define ID(string) (string)\nint test() { return ID(1); }\nstring bad() { return ID(1); }\n`, driverType)).toEqual([
+            "2322: Type 'int' is not assignable to type 'string'.",
+        ]);
+    });
+
+    it("can be any keyword, also one that is a modifier or a statement", () => {
+        expect(diagnosticsFor(`#define PICK(private, varargs, return, object, mapping) ((private) ? (varargs) : (return) + (object) + (mapping))\nint test() { return PICK(1, 2, 3, 4, 5); }\n`, driverType)).toEqual([]);
+    });
+
+    it("can be `in`, which only names a parameter to the preprocessor", () => {
+        // LDMud substitutes the parameters while it reads the #define (lex.c), and FluffOS looks a
+        // word up as a macro before as a keyword, so the driver never sees `in` as a name here.
+        expect(diagnosticsFor(`#define ID(in) (in)\nint test() { return ID(1); }\n`, driverType)).toEqual([]);
+        expect(diagnosticsFor(`#define in 5\nint test() { return in; }\n`, driverType)).toEqual([]);
+    });
+
+    if (driverType === lpc.LanguageVariant.FluffOS) {
+        it("is stringized with #", () => {
+            expect(diagnosticsFor(`#define NAME(int) #int\nstring s() { return NAME(foo); }\nint bad() { return NAME(foo); }\n`, driverType)).toEqual([
+                "2322: Type 'string' is not assignable to type 'int'.",
+            ]);
+        });
+    }
+
+    it("leaves the errors of a broken parameter list", () => {
+        expect(diagnosticsFor(`#define F(a b) (a)\nint test() { return F(1); }\n`, driverType)).toEqual(["1005: ',' expected."]);
+        expect(diagnosticsFor(`#define F(1) 1\nint test() { return F(1); }\n`, driverType).map(d => d.slice(0, 5))).toContain("1003:");
+    });
+});
