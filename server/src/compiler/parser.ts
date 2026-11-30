@@ -2792,6 +2792,9 @@ export namespace LpcParser {
 
         let identifier: Identifier;
         let args: NodeArray<ParameterDeclaration> | undefined;
+        // A macro's name and parameters belong to the preprocessor, which takes `in` as a word
+        // like any other: they are not the driver's uses of `in` as a name.
+        const saveInKeywordIdentifierCount = inKeywordIdentifiers?.length ?? 0;
         let contentStart = -1;
         let endPos = -1;
 
@@ -2829,9 +2832,11 @@ export namespace LpcParser {
 
             const identifierEnd = identifierStart + identifierText.length;
             if (identifierEnd === scanner.getTokenStart() && token() === SyntaxKind.OpenParenToken) {
-                args = disallowTypes(parseParameters);
+                args = parseMacroParameters();
             }
         }
+
+        if (inKeywordIdentifiers) inKeywordIdentifiers.length = saveInKeywordIdentifierCount;
 
         if (contentStart < 0) {
             contentStart = scanner.getTokenStart();
@@ -2867,6 +2872,33 @@ export namespace LpcParser {
 
         return macroNode;        
     }    
+
+    /**
+     * The parameter list of a function-like `#define`, the scanner being on its `(`. Both drivers
+     * read each parameter as a plain word (GETALPHA in LDMud's lex.c and FluffOS's lex.cc), so a
+     * keyword is a parameter name like any other: `#define F(int, wis) ((int) + (wis))`. There are
+     * no types, modifiers, `&`, `...` or defaults here, unlike a function's parameters.
+     */
+    function parseMacroParameters(): NodeArray<ParameterDeclaration> {
+        parseExpected(SyntaxKind.OpenParenToken);
+        const listPos = getPositionState();
+        const parameters: ParameterDeclaration[] = [];
+        const isAtLineEnd = () => token() === SyntaxKind.NewLineTrivia || token() === SyntaxKind.EndOfFileToken;
+        if (token() !== SyntaxKind.CloseParenToken) {
+            while (!isAtLineEnd()) {
+                const pos = getPositionState();
+                const name = token() === SyntaxKind.Identifier || isKeyword(token()) ? createIdentifier(/*isTokenIdentifier*/ true) :
+                    createMissingNode<Identifier>(SyntaxKind.Identifier, /*reportAtCurrentPosition*/ true, Diagnostics.Identifier_expected);
+                parameters.push(finishNode(factory.createParameterDeclaration(/*modifiers*/ undefined, /*dotDotDotToken*/ undefined, name), pos));
+                if (token() === SyntaxKind.CloseParenToken || !parseExpected(SyntaxKind.CommaToken)) break;
+            }
+        }
+        const list = createNodeArray(parameters, listPos);
+        // After an error, the rest of the list is not part of the macro's body.
+        while (token() !== SyntaxKind.CloseParenToken && !isAtLineEnd()) nextToken();
+        parseExpected(SyntaxKind.CloseParenToken);
+        return list;
+    }
 
     function createMacroBase(name: string, macroSourceFilename: string, getMacroText: () => string, range: TextRange): Macro {
         const macro = new MacroConstructor(name, macroSourceFilename, getMacroText, range);
@@ -3668,10 +3700,6 @@ export namespace LpcParser {
      */
     function disallowAsterisk<T>(func: () => T): T {
         return doInsideOfContext(NodeFlags.DisallowAsteriskContext, func);
-    }
-
-    function disallowTypes<T>(func: () => T): T {
-        return doInsideOfContext(NodeFlags.DisallowTypes, func);
     }
 
     function disallowMacroProcessing<T>(func: () => T): T {
@@ -5147,7 +5175,7 @@ export namespace LpcParser {
             return undefined;
         }
 
-        let paramType = inContext(NodeFlags.DisallowTypes) ? undefined : parseType();
+        let paramType = parseType();
         // `&` marks a by-reference parameter in both drivers; the `ref` keyword only exists
         // in FluffOS (the scanner yields RefKeyword only there), so no variant gate needed.
         const ampToken: AmpersandToken | RefToken | undefined = parseOptionalToken(SyntaxKind.AmpersandToken) || parseOptionalToken(SyntaxKind.RefKeyword);
