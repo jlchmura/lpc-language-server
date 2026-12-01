@@ -83,6 +83,44 @@ describe.each([
         });
     });
 
+    // LDMud warns "Redefinition of 'f' loses 'varargs' modifier" for every typed declaration
+    // of an inherited varargs function that leaves varargs off. FluffOS doesn't.
+    describe("an override that drops varargs", () => {
+        const files = { "base.c": `varargs int f(int x) { return x; }\nint g(int x) { return x; }\n` };
+        const lost = isLD ? [9093] : [];
+
+        it(isLD ? "is warned about" : "is accepted", () => {
+            expect(codes(driver, `inherit "/base";\nint f(int x) { return 1; }\n`, files)).toEqual(lost);
+            expect(codes(driver, `inherit "/base";\nint f(int x);\n`, files)).toEqual(lost);
+            expect(codes(driver, `inherit "/base";\nstatic int f(int x) { return 1; }\n`, files)).toEqual(lost);
+        });
+
+        it(isLD ? "is warned about even after a varargs prototype" : "is accepted after a varargs prototype", () => {
+            expect(codes(driver, `inherit "/base";\nvarargs int f(int x);\nint f(int x) { return 1; }\n`, files)).toEqual(lost);
+        });
+
+        if (isLD) {
+            it("names the function", () => {
+                const [diagnostic] = diagnostics(driver, `inherit "/base";\nint f(int x) { return 1; }\n`, files);
+                expect(diagnostic).toBe("9093: Redefinition of 'f' loses 'varargs' modifier.");
+            });
+        }
+
+        it("is fine when varargs is kept, the override is untyped, or the inherited function isn't varargs", () => {
+            expect(codes(driver, `inherit "/base";\nvarargs int f(int x) { return 1; }\n`, files)).toEqual([]);
+            expect(codes(driver, `inherit "/base";\nf(int x) { return 1; }\n`, files)).toEqual([]);
+            expect(codes(driver, `inherit "/base";\nint g(int x) { return 1; }\n`, files)).toEqual([]);
+            expect(codes(driver, `varargs int f(int x);\nint f(int x) { return 1; }\n`)).toEqual([]);
+        });
+    });
+
+    describe("a repeated static", () => {
+        it(isLD ? "is accepted" : "is rejected", () => {
+            expect(codes(driver, `static static int x;\n`)).toEqual(isLD ? [] : [1030]);
+            expect(codes(driver, `static static int f() { return 1; }\n`)).toEqual(isLD ? [] : [1030]);
+        });
+    });
+
     // LDMud's define_new_function refuses any declaration of a function this program has
     // already defined, so a prototype must come before the definition. FluffOS's returns
     // early for a late prototype and only refuses a second definition.
