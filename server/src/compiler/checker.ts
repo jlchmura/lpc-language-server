@@ -5081,6 +5081,7 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
             checkCollisionsForDeclarationName(node, node.name);
             checkDriverRequiresReturnType(node);
             checkNotRedefiningNomask(node);
+            checkNotLosingVarargs(node);
         }
     }
 
@@ -13393,7 +13394,9 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
                     break;
 
                 case SyntaxKind.StaticKeyword:
-                    if (flags & ModifierFlags.Static) {
+                    // LDMud accepts a repeated `static` on functions and variables
+                    // (prolang.y only ORs the modifier bits together).
+                    if (flags & ModifierFlags.Static && languageVariant !== LanguageVariant.LDMud) {
                         return grammarErrorOnNode(modifier, Diagnostics._0_modifier_already_seen, "static");
                     }                    
                     // else if (flags & ModifierFlags.Async) {
@@ -17453,6 +17456,21 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
         const isNomask = some(declarations, declaration => !!(getCombinedModifierFlagsCached(declaration) & ModifierFlags.NoMask));
         if (!isNomask || !some(declarations, declaration => !!declaration.body)) return;
         error(node.name, Diagnostics.Illegal_to_redefine_nomask_function_0, node.name.text);
+    }
+
+    /**
+     * LDMud warns when a typed declaration (prototype or definition) of a function an
+     * inherited program declares `varargs` leaves `varargs` off. Each such declaration
+     * warns, even after a `varargs` prototype in the same file. An untyped declaration
+     * never warns. FluffOS has no such warning.
+     */
+    function checkNotLosingVarargs(node: FunctionDeclaration) {
+        if (languageVariant !== LanguageVariant.LDMud || !node.type || !node.name || !isIdentifier(node.name)) return;
+        if (getCombinedModifierFlagsCached(node) & ModifierFlags.VarArgs) return;
+        const inherited = getInheritedMember(getSourceFileOfNode(node), node.name.text);
+        const declarations = inherited?.declarations?.filter(isFunctionDeclaration);
+        if (!declarations?.length || !some(declarations, declaration => !!(getCombinedModifierFlagsCached(declaration) & ModifierFlags.VarArgs))) return;
+        error(node.name, Diagnostics.Redefinition_of_0_loses_varargs_modifier, node.name.text);
     }
 
     // ---------------------------------------------------------------------------------
