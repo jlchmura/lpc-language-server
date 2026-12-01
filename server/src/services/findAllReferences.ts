@@ -1025,8 +1025,16 @@ export namespace Core {
                 references = this.symbolIdToReferences[symbolId] = [];
                 this.result.push({ definition: { type: DefinitionKind.Symbol, symbol: searchSymbol }, references });
             }
-            return (node, kind) => references.push(nodeEntry(node, kind));
+            // A file can be searched more than once for the same reference: once for an
+            // inherited function it calls (the import tracker's search of the files that
+            // inherit it) and again for the whole set of overrides. List each location once.
+            const seenNodes = this.symbolIdToSeenNodes[symbolId] ??= new Set<number>();
+            return (node, kind) => {
+                if (tryAddToSet(seenNodes, getNodeId(node))) references.push(nodeEntry(node, kind));
+            };
         }
+
+        private readonly symbolIdToSeenNodes: Set<number>[] = [];
 
         /** Add a reference with no associated definition. */
         addStringOrCommentReference(fileName: string, textSpan: TextSpan): void {
@@ -1922,10 +1930,9 @@ export namespace Core {
         cachedResults.set(key, false);
 
         const inherits = !!symbol.declarations && symbol.declarations.some(declaration =>
-            getAllSuperTypeNodes(declaration).some(typeReference => {
-                const type = checker.getTypeAtLocation(typeReference);
-                return !!type && !!type.symbol && explicitlyInheritsFrom(type.symbol, parent, cachedResults, checker);
-            })
+            getBaseTypesOfDeclaration(declaration, checker).some(type =>
+                !!type.symbol && explicitlyInheritsFrom(type.symbol, parent, cachedResults, checker)
+            )
         );
         cachedResults.set(key, inherits);
         return inherits;
@@ -2252,13 +2259,28 @@ export namespace Core {
             if (!(symbol.flags & (SymbolFlags.Class | SymbolFlags.Interface)) || !addToSeen(seen, getSymbolId(symbol))) return;
 
             return firstDefined(symbol.declarations, declaration =>
-                firstDefined(getAllSuperTypeNodes(declaration), typeReference => {
-                    const type = checker.getTypeAtLocation(typeReference);
+                firstDefined(getBaseTypesOfDeclaration(declaration, checker), type => {
                     const propertySymbol = type && type.symbol && checker.getPropertyOfType(type, propertyName);
                     // Visit the typeReference as well to see if it directly or indirectly uses that property
                     return type && propertySymbol && (firstDefined(checker.getRootSymbols(propertySymbol), cb) || recur(type.symbol));
                 }));
         }
+    }
+
+    /**
+     * The types a class-like declaration derives from. An LPC program is a source file,
+     * and what it derives from are the programs its `inherit` statements name: a function
+     * defined there overrides the same-named one they inherit, the way a class method
+     * overrides its base class's.
+     */
+    function getBaseTypesOfDeclaration(declaration: Node, checker: TypeChecker): readonly Type[] {
+        if (isSourceFile(declaration)) {
+            return mapDefined(declaration.heritageClauses, inherit => {
+                const program = checker.resolveExternalModuleName(inherit.inheritClause);
+                return program && checker.getTypeOfSymbol(program);
+            });
+        }
+        return mapDefined(getAllSuperTypeNodes(declaration), typeReference => checker.getTypeAtLocation(typeReference));
     }
 
     interface RelatedSymbol {
