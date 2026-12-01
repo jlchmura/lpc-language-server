@@ -108,6 +108,7 @@ describe.each([
 
         it("is fine when varargs is kept, the override is untyped, or the inherited function isn't varargs", () => {
             expect(codes(driver, `inherit "/base";\nvarargs int f(int x) { return 1; }\n`, files)).toEqual([]);
+            expect(codes(driver, `inherit "/base";\nf(int x) { return 1; }\n`, files)).toEqual([]);
             expect(codes(driver, `inherit "/base";\nint g(int x) { return 1; }\n`, files)).toEqual([]);
             expect(codes(driver, `varargs int f(int x);\nint f(int x) { return 1; }\n`)).toEqual([]);
         });
