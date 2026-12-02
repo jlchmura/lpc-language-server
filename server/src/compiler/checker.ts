@@ -19733,6 +19733,8 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
         }
 
         function reportOperatorError(isRelated?: (left: Type, right: Type) => boolean) {
+            // An operand that is not there was reported by the parser, and has no type to complain about.
+            if (nodeIsMissing(left) || nodeIsMissing(right)) return;
             let wouldWorkWithAwait = false;
             const errNode = errorNode || operatorToken;
             const isEquality = operatorToken.kind === SyntaxKind.EqualsEqualsToken || operatorToken.kind === SyntaxKind.ExclamationEqualsToken ||
