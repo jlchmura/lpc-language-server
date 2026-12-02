@@ -3254,7 +3254,7 @@ export namespace LpcParser {
         parseExpected(SyntaxKind.OpenParenToken);
         
         let initializer!: VariableDeclarationList | Expression;
-        if (isTypeName() /*&& lookAhead(nextTokenIsIdentifierOrKeyword)*/) {
+        if (isTypeName() || isBracketedTypeOfDeclaration() /*&& lookAhead(nextTokenIsIdentifierOrKeyword)*/) {
             // const type = parseType();
             initializer = parseVariableDeclarationList(/*inForStatementInitializer*/ true, undefined, ParsingContext.ForEachInitializers);
         } else {
@@ -6151,6 +6151,11 @@ export namespace LpcParser {
     function parseSimpleUnaryExpression(): UnaryExpression {
         switch (token()) {
             case SyntaxKind.LessThanToken:
+                // a variable declared in an expression, as in `foreach (key, <int|string> val : m)`
+                if (isBracketedTypeOfDeclaration()) {
+                    return parseVariableDeclaration(/*type*/ undefined) as Node as UnaryExpression;
+                }
+                // falls through
             case SyntaxKind.PlusToken:
             case SyntaxKind.MinusToken:
             case SyntaxKind.TildeToken:
@@ -6191,6 +6196,30 @@ export namespace LpcParser {
             default:
                 return parseUpdateExpression();
         }
+    }
+
+    /**
+     * Whether the `<` at hand starts the type of a variable that is declared here: LDMud's
+     * `<int|string>* x` (prolang.y, `local_name_lvalue: basic_type L_IDENTIFIER`), in the head of a
+     * `foreach` or in an expression. Anywhere else a `<` that starts an operand counts from the
+     * end of an array (`a[<1]`), and what follows that is no type.
+     */
+    function isBracketedTypeOfDeclaration(): boolean {
+        if (token() !== SyntaxKind.LessThanToken || languageVariant !== LanguageVariant.LDMud) {
+            return false;
+        }
+        return lookAhead(() => {
+            nextToken();
+            if (!isTypeName() && token() !== SyntaxKind.LessThanToken) return false;
+            // the rest of the type is read as such; what it reports is undone with the lookahead
+            const errorCount = parseDiagnostics.length;
+            while (token() !== SyntaxKind.GreaterThanToken) {
+                if (!parseUnionTypeOrHigher() || parseDiagnostics.length !== errorCount) return false;
+            }
+            nextToken();
+            while (token() === SyntaxKind.AsteriskToken || token() === SyntaxKind.AsteriskAsteriskToken) nextToken();
+            return isRefElement() ? nextTokenIsIdentifierOrKeyword() : isBindingIdentifier();
+        });
     }
 
     function parseNewStructExpression(): NewStructExpression {
@@ -7411,8 +7440,8 @@ export namespace LpcParser {
 
         // parse a variable declaration as an exression
         if (isTypeName() && lookAhead(() => nextToken() !== SyntaxKind.ColonColonToken)) {
-            const varType = parseType();
-            return parseVariableDeclaration(varType);
+            // (the declaration reads its own type, so that it starts with it and has it as a child)
+            return parseVariableDeclaration(/*type*/ undefined);
         }
 
         return parseIdentifier(Diagnostics.Expression_expected);
