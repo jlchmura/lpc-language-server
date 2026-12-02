@@ -239,6 +239,11 @@ export namespace LpcParser {
      * insertion), so this is deliberately scoped rather than applied globally.
      */
     var suppressSemicolonInsertion: boolean = false;
+    /** An `#include` named a file that could not be read, so there may be macros that are not known. */
+    var includeNotRead: boolean = false;
+    /** Where the statement that is being parsed starts, and in which file. */
+    var statementStart: number = 0;
+    var statementFileName: string = "";
     var contextFlags: NodeFlags;
     var parseErrorBeforeNextFinishedNode = false;
     var parseDiagnostics: DiagnosticWithDetachedLocation[];
@@ -402,6 +407,9 @@ export namespace LpcParser {
         topLevel = true;
         defaultVisibility = { functions: 0, variables: 0, structs: 0 };
         suppressSemicolonInsertion = false;
+        includeNotRead = false;
+        statementStart = 0;
+        statementFileName = "";
         identifiers = new Map<string, string>();        
         identifierCount = 0;                
         inherits = [];
@@ -1431,6 +1439,7 @@ export namespace LpcParser {
         const localFilename = directive.content.length === 1 ? directive.content[0].text : directive.content.map(literal => literal.text).join("");
         // (a parse that was given nothing to read files with finds none)
         if (fileHandler === undefined) {
+            includeNotRead = true;
             return undefined;
         }
         const includeFile = fileHandler.loadIncludeFile(includeTop !== undefined ? includeTop.fileName : fileName, localFilename, directive.localFirst);
@@ -1448,6 +1457,7 @@ export namespace LpcParser {
 
         const source = includeFile.source;
         if (!(source?.length > 0)) {
+            if (source === undefined) includeNotRead = true;
             return undefined;
         }
 
@@ -2863,6 +2873,17 @@ export namespace LpcParser {
     }
 
     function parseStatement(): Statement {
+        const saveStatementStart = statementStart;
+        const saveStatementFileName = statementFileName;
+        statementStart = scanner.getTokenStart();
+        statementFileName = scanner.getFileName();
+        const statement = parseStatementWorker();
+        statementStart = saveStatementStart;
+        statementFileName = saveStatementFileName;
+        return statement;
+    }
+
+    function parseStatementWorker(): Statement {
         switch (token()) {            
             case SyntaxKind.InheritKeyword:                
                 return parseInheritStatement();
@@ -2967,7 +2988,11 @@ export namespace LpcParser {
             return true;
         } else {
             parseErrorAtCurrentToken(Diagnostics.Expected_newline_after_directive);
-            return false;
+            // the rest of the line belongs to the directive, and is no statement of its own
+            while (token() !== SyntaxKind.NewLineTrivia && token() !== SyntaxKind.EndOfFileToken) {
+                nextToken();
+            }
+            return true;
         }            
     }
 
@@ -3669,10 +3694,14 @@ export namespace LpcParser {
         parseExpectedMatchingBrackets(SyntaxKind.OpenParenToken, SyntaxKind.CloseParenToken, openParenParsed, openParenPosition, openParenFilename);
 
         // From: https://mail.mozilla.org/pipermail/es-discuss/2011-August/016188.html
-        // 157 min --- All allen at wirfs-brock.com CONF --- "do{;}while(false)false" prohibited in
-        // spec but allowed in consensus reality. Approved -- this is the de-facto standard whereby
-        //  do;while(0)x will have a semicolon inserted before x.
-        parseOptional(SyntaxKind.SemicolonToken);
+        // Both drivers end the statement with a semicolon (`L_DO statement L_WHILE '(' comma_expr ')' ';'`).
+        // With directives preserved it stays optional: a macro that is not expanded may hold it.
+        if (preserveDirectives !== undefined) {
+            parseOptional(SyntaxKind.SemicolonToken);
+        }
+        else {
+            parseSemicolon();
+        }
         return withJSDoc(finishNode(factory.createDoWhileStatement(statement, expression), pos), hasJSDoc);
     }
 
@@ -4155,8 +4184,38 @@ export namespace LpcParser {
             // consume the semicolon if it was explicitly provided.
             nextToken();
         }
+        else {
+            reportMissingSemicolon();
+        }
 
         return true;
+    }
+
+    /**
+     * A statement ended at a line break, a `}` or the end of the file with no semicolon. The
+     * parser reads on as if one were there, which keeps the tree of code that is being typed,
+     * but both drivers need it (prolang.y and grammar.y have no rule without it), so it is an
+     * error, reported after the last token of the statement.
+     *
+     * A macro may stand for a whole statement, semicolon included. Where macros are expanded
+     * that shows by itself. It does not in a file one of whose includes could not be read: a
+     * name on a line of its own may be a macro of that include, so nothing is reported there.
+     * Nor is it where directives are preserved and no macro is expanded.
+     *
+     * A statement that has an error already gets no second one for how it ends.
+     */
+    function reportMissingSemicolon(): void {
+        if (preserveDirectives !== undefined || includeNotRead) {
+            return;
+        }
+        // (the errors of a statement's first token are older than the statement, so the count of them does not tell)
+        for (let i = parseDiagnostics.length - 1; i >= 0; i--) {
+            const diagnostic = parseDiagnostics[i];
+            if (diagnostic.start >= statementStart && diagnostic.fileName === statementFileName) {
+                return;
+            }
+        }
+        parseErrorAtPosition(scanner.getTokenFullStart(), 0, scanner.getFileName(), Diagnostics._0_expected, tokenToString(SyntaxKind.SemicolonToken));
     }
 
     function parseSemicolon(): boolean {
@@ -5258,7 +5317,15 @@ export namespace LpcParser {
         // the struct members are parsed as a type
         const type = parseType();        
                     
-        parseSemicolon();
+        // LDMud ends a struct with a semicolon (struct_decl in prolang.y). FluffOS has none
+        // after a class (type_decl in grammar.y), and takes one there as it does after any
+        // definition (opt_semicolon).
+        if (languageVariant === LanguageVariant.FluffOS) {
+            parseOptional(SyntaxKind.SemicolonToken);
+        }
+        else {
+            parseSemicolon();
+        }
 
         const node = factory.createStructDeclarationNode(modifiers, name, heritageName, type)
         return withJSDoc(finishNode(node, pos), hasJSDoc);
@@ -7157,9 +7224,17 @@ export namespace LpcParser {
     }
 
     function parseInlineClosureStatement(): Statement {
-        return isStartOfExpressionStatement() && !isStartOfDeclaration() && !isDirective()
-            ? parseExpressionOrLabeledStatement(/*allowInlineClosureValue*/ true)
-            : parseStatement();
+        if (isStartOfExpressionStatement() && !isStartOfDeclaration() && !isDirective()) {
+            const saveStatementStart = statementStart;
+            const saveStatementFileName = statementFileName;
+            statementStart = scanner.getTokenStart();
+            statementFileName = scanner.getFileName();
+            const statement = parseExpressionOrLabeledStatement(/*allowInlineClosureValue*/ true);
+            statementStart = saveStatementStart;
+            statementFileName = saveStatementFileName;
+            return statement;
+        }
+        return parseStatement();
     }
 
     function parseInlineClosureBlock(): Block {
