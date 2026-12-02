@@ -427,3 +427,128 @@ describe("a parse that does not preserve directives", () => {
         expect(before.inactiveCodeRanges!.length).toBe(1);
     });
 });
+
+describe("the tokens of a file whose directives are preserved", () => {
+    const tokens = (file: lpc.SourceFile) => file.preservedTokens!.map(t => `${lpc.Debug.formatSyntaxKind(t.kind)} ${file.text.substring(t.pos, t.end)}`);
+    const tokensOfKind = (file: lpc.SourceFile, ...kinds: lpc.SyntaxKind[]) => file.preservedTokens!.filter(t => kinds.includes(t.kind)).map(t => file.text.substring(t.pos, t.end));
+    const comments = (file: lpc.SourceFile) => tokensOfKind(file, lpc.SyntaxKind.SingleLineCommentTrivia, lpc.SyntaxKind.MultiLineCommentTrivia);
+
+    /** What no token covers is white space, and the tokens are in the order of the text. */
+    function expectTokensToCoverText(file: lpc.SourceFile): void {
+        let pos = 0;
+        for (const token of file.preservedTokens!) {
+            expect(token.pos).toBeGreaterThanOrEqual(pos);
+            expect(token.end).toBeGreaterThan(token.pos);
+            expect(file.text.substring(pos, token.pos)).toMatch(/^\s*$/);
+            pos = token.end;
+        }
+        expect(file.text.substring(pos)).toMatch(/^\s*$/);
+    }
+
+    it("are those the parser read, with the comments, directives and skipped branches between them", () => {
+        const text = `// a file\n#ifdef A\nint x = 1; /* one */\n#else // not A\nint x = 2;\n#endif\n#if 0\nit's not code\n#endif\n`;
+        const file = parse(text, { includeBranch: d => d.name !== "else" });
+        expect(tokens(file)).toEqual([
+            "SingleLineCommentTrivia // a file",
+            "DirectiveTrivia #ifdef A",
+            "IntKeyword int",
+            "Identifier x",
+            "EqualsToken =",
+            "IntLiteral 1",
+            "SemicolonToken ;",
+            "MultiLineCommentTrivia /* one */",
+            "DirectiveTrivia #else // not A",
+            "SkippedBranchTrivia int x = 2;\n",
+            "DirectiveTrivia #endif",
+            "DirectiveTrivia #if 0",
+            "SkippedBranchTrivia it's not code\n",
+            "DirectiveTrivia #endif",
+        ]);
+        expectTokensToCoverText(file);
+    });
+
+    it("have what the tree leaves out: semicolons, commas, the `in` of a foreach", () => {
+        const file = parse(`void f() { foreach (a, b in m) ; ; return ({ 1, 2, }); }`);
+        expect(errors(file)).toEqual([]);
+        expect(tokens(file).slice(5)).toEqual([
+            "ForEachKeyword foreach", "OpenParenToken (", "Identifier a", "CommaToken ,", "Identifier b", "InKeyword in", "Identifier m", "CloseParenToken )",
+            "SemicolonToken ;", "SemicolonToken ;", "ReturnKeyword return", "OpenParenBraceToken ({", "IntLiteral 1", "CommaToken ,", "IntLiteral 2", "CommaToken ,",
+            "CloseBraceToken }", "CloseParenToken )", "SemicolonToken ;", "CloseBraceToken }",
+        ]);
+    });
+
+    it("have a template as the parser reads it", () => {
+        const file = parse("void f() { s = `a${b + `c${d}`}e` + `plain`; }", {}, FluffOS);
+        expect(errors(file)).toEqual([]);
+        expect(tokens(file).slice(7, -2)).toEqual([
+            "TemplateHead `a${", "Identifier b", "PlusToken +", "TemplateHead `c${", "Identifier d", "TemplateTail }`", "TemplateTail }e`", "PlusToken +", "NoSubstitutionTemplateLiteral `plain`",
+        ]);
+        expectTokensToCoverText(file);
+    });
+
+    it("have a closure operator as one token, and the operators the parser puts together", () => {
+        const file = parse(`void f() { a = #'[..<]; b = #'+=; c = #'({; d = #'foo; x >>= 1; y = a >> b; <int|string>* z; }`);
+        expect(errors(file)).toEqual([]);
+        expect(tokensOfKind(file, lpc.SyntaxKind.ClosureOperatorToken)).toEqual(["[..<]", "+=", "({"]);
+        expect(tokens(file)).toEqual(expect.arrayContaining(["LambdaToken #'", "Identifier foo", "GreaterThanGreaterThanEqualsToken >>=", "GreaterThanGreaterThanToken >>", "LessThanToken <", "GreaterThanToken >"]));
+        expectTokensToCoverText(file);
+    });
+
+    it("have each token once, though the parser looks ahead and tries more than one reading", () => {
+        const text = `void f() {\n  x\n#ifdef A\n  [1]\n#endif\n  = (int)y;\n  int *a, b = (a ? 1 : 2);\n  foo(({ 1 }), ([ 2: 3 ]), (: $1 :));\n}\n`;
+        const file = parse(text, {}, FluffOS);
+        expect(errors(file)).toEqual([]);
+        expectTokensToCoverText(file);
+        expect(file.preservedTokens!.map(t => text.substring(t.pos, t.end)).join(" ")).toBe(
+            "void f ( ) { x #ifdef A [ 1 ] #endif = ( int ) y ; int * a , b = ( a ? 1 : 2 ) ; foo ( ({ 1 } ) , ([ 2 : 3 ] ) , ( : $1 : ) ) ; }");
+    });
+
+    it("have a comment that ends a directive's line as part of the directive", () => {
+        const file = parse(`#define A 1 // one\n#define B 2 /* two */\n#define C 3 /* three\n   and more */\nint x; // x\n`);
+        expect(tokensOfKind(file, lpc.SyntaxKind.DirectiveTrivia)).toEqual(["#define A 1 // one", "#define B 2 /* two */", "#define C 3"]);
+        expect(comments(file)).toEqual(["/* three\n   and more */", "// x"]);
+        expectTokensToCoverText(file);
+    });
+
+    it("have no token of a branch that was not parsed, and none for an empty one", () => {
+        const file = parse(`#ifdef A\nint a; // a\n# define B\n#endif\n#if 0\n#endif\nint c;\n`, { includeBranch: () => false });
+        expect(tokens(file)).toEqual([
+            "DirectiveTrivia #ifdef A",
+            "SkippedBranchTrivia int a; // a\n# define B\n",
+            "DirectiveTrivia #endif",
+            "DirectiveTrivia #if 0",
+            "DirectiveTrivia #endif",
+            "IntKeyword int",
+            "Identifier c",
+            "SemicolonToken ;",
+        ]);
+        // (the directive of the branch is still one of the file's)
+        expect(directives(file)).toEqual(["#ifdef A", "# define B", "#endif", "#if 0", "#endif"]);
+    });
+
+    it("have a doc comment as one comment, also when it is parsed", () => {
+        const options: lpc.CreateSourceFileOptions = { languageVersion: lpc.ScriptTarget.LPC, jsDocParsingMode: lpc.JSDocParsingMode.ParseAll, preserveDirectives: {} };
+        const text = `/**\n * Adds.\n * @param {int|string} a the first\n * @returns {int} the sum\n */\nint f(int a) { return a; }\n`;
+        const file = lpc.createSourceFile("/test.c", text, options, /*setParentNodes*/ true, lpc.ScriptKind.LPC, LDMud);
+        expect(errors(file)).toEqual([]);
+        expect((file.statements[0] as lpc.FunctionDeclaration).jsDoc?.length).toBe(1);
+        expect(comments(file).length).toBe(1);
+        expect(tokens(file).slice(1)).toEqual(["IntKeyword int", "Identifier f", "OpenParenToken (", "IntKeyword int", "Identifier a", "CloseParenToken )", "OpenBraceToken {", "ReturnKeyword return", "Identifier a", "SemicolonToken ;", "CloseBraceToken }"]);
+        expectTokensToCoverText(file);
+    });
+
+    it("have the tokens of code with errors too", () => {
+        const file = parse(`void f() { foo(; ) } } int x = ;\n"unterminated\n#endif\n$ \\ @ \`\n`);
+        expect(errors(file).length).toBeGreaterThan(0);
+        expectTokensToCoverText(file);
+    });
+
+    it("have no token for the line of a shebang, and none for the end of the file", () => {
+        const file = parse(`#!/usr/bin/driver // not a comment\nint x;\n`);
+        expect(tokens(file)).toEqual(["IntKeyword int", "Identifier x", "SemicolonToken ;"]);
+    });
+
+    it("are not there when directives are not preserved", () => {
+        expect(parseCompiled(`int x;\n`).preservedTokens).toBeUndefined();
+    });
+});

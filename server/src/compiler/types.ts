@@ -1067,6 +1067,8 @@ export const enum SyntaxKind {
      * CreateSourceFileOptions.preserveDirectives). Past the other trivia, so that no kind is renumbered.
      */
     DirectiveTrivia,
+    /** The text of a conditional branch that was not parsed, in the tokens of a parse that preserves directives. */
+    SkippedBranchTrivia,
 
     // Enum value count
     Count,
@@ -3163,6 +3165,11 @@ export interface PreservedDirective extends ReadonlyTextRange {
     readonly argument: ReadonlyTextRange;
 }
 
+/** A token, comment, directive or skipped branch of a file that was parsed with its directives preserved. */
+export interface PreservedToken extends ReadonlyTextRange {
+    readonly kind: SyntaxKind;
+}
+
 /**
  * Subset of properties from SourceFile that are used in multiple utility functions
  */
@@ -3372,6 +3379,12 @@ export interface SourceFile extends Declaration, LocalsContainer, HasHeritageCon
      * preserves directives (see CreateSourceFileOptions.preserveDirectives).
      */
     preservedDirectives?: readonly PreservedDirective[];
+    /**
+     * The tokens of the file as the parser read them, in order, with the comments, the
+     * directives (SyntaxKind.DirectiveTrivia) and the branches that were not parsed
+     * (SyntaxKind.SkippedBranchTrivia) between them. Set only by a parse that preserves directives.
+     */
+    preservedTokens?: readonly PreservedToken[];
 
     /** Macros that were parsed in this source file (and any includes) */
     parsedMacros?: ReadonlyMap<string, string>;
