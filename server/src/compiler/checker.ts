@@ -4537,21 +4537,20 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
             let leftType = checkExpression(varExpr);
             let commaRightType: Type;
             const rightType = getNonNullableTypeIfNeeded(checkExpression(node.expression));
-            const isLDMudMapping = languageVariant === LanguageVariant.LDMud && isMappingType(rightType);
+            const isMapping = isMappingType(rightType);
 
             if (varExpr.kind === SyntaxKind.ArrayLiteralExpression || varExpr.kind === SyntaxKind.ObjectLiteralExpression) {
                 error(varExpr, Diagnostics.The_left_hand_side_of_a_for_each_statement_cannot_be_a_destructuring_pattern);
             }
-            else if (isLDMudMapping) {
-                // Each variable is checked against the key or value type at its position. The driver's
-                // mappings have neither, so driver mode checks no types.
+            else if (isMapping) {
+                // Each variable is checked against the key or value type at its position.
                 const operands = getForEachOperands(varExpr);
                 for (let i = 0; i < operands.length; i++) {
                     const side = operands[i] as Expression;
                     if (isVariableDeclaration(side as Node)) continue;
                     const sideType = checkExpression(side);
                     const valid = checkReferenceExpression(side, Diagnostics.The_left_hand_side_of_a_for_each_mapping_statement_must_be_a_variable_or_a_property_access, Diagnostics.The_left_hand_side_of_a_for_in_statement_may_not_be_an_optional_property_access);
-                    if (valid && !driverTypeChecking) {
+                    if (valid) {
                         checkTypeAssignableToAndOptionallyElaborate(getForEachMappingVariableType(rightType, i, operands.length), sideType, side, node.expression);
                     }
                 }
@@ -4610,7 +4609,7 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
                     Diagnostics.The_left_hand_side_of_a_for_in_statement_may_not_be_an_optional_property_access
                 );
             }
-            if (isLDMudMapping) {
+            if (isMapping) {
                 // nothing more to check
             }
             else if (iteratedType) {            
@@ -5257,7 +5256,8 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
                     const resolvedSymbol = resolveName(param, paramSymbol.name, SymbolFlags.Value, /*nameNotFoundMessage*/ undefined, /*isUse*/ false);
                     paramSymbol = resolvedSymbol!;
                 }
-                if (i === 0 && paramSymbol.name === InternalSymbolName.This) {
+                // LPC has no `this` parameter: a function's is one like any other
+                if (i === 0 && paramSymbol.name === InternalSymbolName.This && isJSDocSignature(declaration)) {
                     hasThisParameter = true;
                     thisParameter = param.symbol;
                 }
@@ -7364,8 +7364,8 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
         const func = getContainingFunction(node)!;
         if (hasSyntacticModifier(node, ModifierFlags.ParameterPropertyModifier)) {            
         }        
-        // LDMud: `new` and `this` are ordinary parameter names
-        if (languageVariant !== LanguageVariant.LDMud && node.name && isIdentifier(node.name) && (node.name.text === "this" || node.name.text === "new")) {
+        // `this` is an ordinary parameter name in both drivers; FluffOS reserves `new`
+        if (languageVariant !== LanguageVariant.LDMud && node.name && isIdentifier(node.name) && node.name.text === "new") {
             if (func.parameters.indexOf(node) !== 0) {
                 error(node, Diagnostics.A_0_parameter_must_be_the_first_parameter, node.name.text as string);
             }                        
@@ -10522,45 +10522,15 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
                 // const indexType = getIndexType(expressionType);                
                 // return indexType.flags & (TypeFlags.TypeParameter | TypeFlags.Index) ? getExtractStringType(indexType) : stringType;
             } else if (isMappingType(expressionType)) {
-                if (languageVariant === LanguageVariant.LDMud) {
-                    const positionType = getForEachMappingVariableType(expressionType, loopVariable.index, loopVariable.count);
-                    const declaredType = tryGetTypeFromEffectiveTypeNode(declaration);
-                    if (!declaredType) return positionType;
-                    // The driver checks no key or value type, so driver mode does not either.
-                    if (!driverTypeChecking && !checkTypeAssignableToAndOptionallyElaborate(positionType, declaredType, declaration, forEach.expression)) {
-                        return errorType;
-                    }
-                    return declaredType;
+                const positionType = getForEachMappingVariableType(expressionType, loopVariable.index, loopVariable.count);
+                const declaredType = tryGetTypeFromEffectiveTypeNode(declaration);
+                if (!declaredType) return positionType;
+                if (!checkTypeAssignableToAndOptionallyElaborate(positionType, declaredType, declaration, forEach.expression)) {
+                    return errorType;
                 }
-                // checkRightHandSideOfForOf will return undefined if the for-of expression type was
-                // missing properties/signatures required to get its iteratedType (like
-                // [Symbol.iterator] or next). This may be because we accessed properties from anyType,
-                // or it may have led to an error inside getElementTypeOfIterable.
-                const mappingType = checkRightHandSideOfForOf(forEach) || anyType;
-                if (mappingType.flags & TypeFlags.Union) {
-                    // if the maping returned a union type, then we need to determine the declarations position in a var decl list
-                    // the final type is the same position in the union type
-                    const declType = (mappingType as UnionType).types.at(loopVariable.index) || anyType;
-
-                    // finally make sure the types are compatible, because in this situation the variable decl won't have an initializer
-                    if (declaration.type) {
-                        const declaredType = getTypeFromTypeNode(declaration.type);
-                        if (!checkTypeAssignableToAndOptionallyElaborate(declType, declaredType, declaration, forEach.expression)) {
-                            return errorType;
-                        }
-                        // Respect the user's explicit annotation rather than discarding it in favor
-                        // of the inferred union element type (see #318).
-                        return declaredType;
-                    }
-
-                    return declType;
-                } else if (mappingType === undefinedWideningType) {
-                    // this means it was a plain, untyped mapping object
-                    // use the type of the variable declaration
-                    return tryGetTypeFromEffectiveTypeNode(declaration);
-                }
-
-                return mappingType;
+                // Respect the user's explicit annotation rather than discarding it in favor
+                // of the inferred element type (see #318).
+                return declaredType;
             }            
         }
 
@@ -33226,26 +33196,16 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
         }        
         const loopVariable = getForEachLoopVariable(node);
         if (loopVariable) {
-            if (languageVariant === LanguageVariant.LDMud) {
-                const mappingType = getNonNullableTypeIfNeeded(checkExpression(loopVariable.statement.expression));
-                if (isMappingType(mappingType)) return getForEachMappingVariableType(mappingType, loopVariable.index, loopVariable.count);
-            }
+            const mappingType = getNonNullableTypeIfNeeded(checkExpression(loopVariable.statement.expression));
+            if (isMappingType(mappingType)) return getForEachMappingVariableType(mappingType, loopVariable.index, loopVariable.count);
             const iteratedType = checkRightHandSideOfForEach(loopVariable.statement) || errorType;
-            // For a foreach over a mapping, checkRightHandSideOfForEach returns a union of
-            // [keyType, valueType] so that the destructured key/value variables can be picked
-            // by their position in the declaration list. Extract this declaration's type instead
-            // of returning the whole union (which would otherwise flow into control-flow analysis
-            // and get widened to `mixed*`).
-            if (iteratedType.flags & TypeFlags.Union && loopVariable.count > 1) {
-                return (iteratedType as UnionType).types.at(loopVariable.index) || iteratedType;
-            }
             return iteratedType;
         }
         return errorType;
     }
 
     /**
-     * The type an LDMud foreach gives the loop variable at `index`, by position: the members of
+     * The type a foreach over a mapping gives the loop variable at `index`, by position: the members of
      * a union of key and value types are sorted, so their order says nothing. A literal with
      * several values per key is typed as if its values were an array, so with more than two
      * variables an array value is `mixed`.
@@ -33353,8 +33313,16 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
         switch (parent.kind) {
             // case SyntaxKind.ForInStatement:
             //     return stringType;
-            case SyntaxKind.ForEachStatement:                
+            case SyntaxKind.ForEachStatement: {
+                const mappingType = getNonNullableTypeIfNeeded(checkExpression((parent as ForEachStatement).expression));
+                if (isMappingType(mappingType)) {
+                    // the flow assignment for `foreach (k, v in m)` is the whole comma expression,
+                    // which stands for its last variable
+                    const operands = getForEachOperands(node);
+                    return getForEachMappingVariableType(mappingType, operands.length - 1, operands.length);
+                }
                 return checkRightHandSideOfForOf(parent as ForEachStatement) || errorType;
+            }
             case SyntaxKind.BinaryExpression:
                 return getAssignedTypeOfBinaryExpression(parent as BinaryExpression);
             // case SyntaxKind.DeleteExpression:
