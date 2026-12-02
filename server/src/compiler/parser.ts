@@ -4594,7 +4594,6 @@ export namespace LpcParser {
             case SyntaxKind.FunctionKeyword:
             case SyntaxKind.MixedKeyword:
             case SyntaxKind.MappingKeyword:
-            case SyntaxKind.UndefinedKeyword:
             // The scanner only produces these tokens in the driver where they are types
             // (`status`/`symbol` in LDMud, `buffer` in FluffOS); elsewhere they scan as
             // identifiers, so no per-variant gate is needed here.
@@ -4603,6 +4602,10 @@ export namespace LpcParser {
             case SyntaxKind.BufferKeyword:
                 // If these are followed by a dot, then parse these out as a dotted type reference instead.
                 return parseKeywordAndNoDot();
+            case SyntaxKind.UndefinedKeyword:
+                // An LPCDoc type (`@returns {undefined}`). Neither driver has the word: in code
+                // it is a name like any other, as in `int undefined = 1;`.
+                return inContext(NodeFlags.JSDoc) || scriptKind === ScriptKind.JSON ? parseKeywordAndNoDot() : undefined;
             case SyntaxKind.PromiseKeyword:
                 return parsePromiseTypeNode();
             case SyntaxKind.ObjectKeyword:
