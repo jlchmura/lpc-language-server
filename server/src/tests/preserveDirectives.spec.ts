@@ -295,6 +295,17 @@ describe("the branches of a conditional when directives are preserved", () => {
         expect(none.statements.length).toBe(0);
     });
 
+    it("have a closure operator read as one token when they are not parsed, as the parser reads it", () => {
+        // the `({` of `#'({` opens no brace, so the `}` after it ends the substitution of the template,
+        // and the `#endif` in the template's text ends no branch
+        const text = "#ifdef A\nx = `${#'({}\n#endif\n` + #'[..<] + #'foo + 'sym;\n#else\nint b;\n#endif\n";
+        const all = parse(text, {}, FluffOS);
+        const none = parse(text, { includeBranch: () => false }, FluffOS);
+        expect(directives(all)).toEqual(["#ifdef A", "#else", "#endif"]);
+        expect(directives(none)).toEqual(directives(all));
+        expect(skipped(none)).toEqual(["x = `${#'({}\n#endif\n` + #'[..<] + #'foo + 'sym;\n", "int b;\n"]);
+    });
+
     it("report no error of a branch that is not parsed", () => {
         const text = `#ifdef A\nint x = "unterminated;\nvoid f( {\n#else\nint y;\n#endif\n`;
         expect(errors(parse(text, { includeBranch: d => d.name === "else" }))).toEqual([]);
@@ -332,6 +343,17 @@ describe("#if 0 when directives are preserved", () => {
     it.each([`#if 0`, `#if (0)`, `#if 00 // off`, `#if 0 /* off */`, `# if\t0  `, `#if 1\nint a;\n#elif 0`])("is %j", directive => {
         const file = parse(`${directive}\nit's not code\n#endif\n`);
         expect(skipped(file)).toEqual([`it's not code\n`]);
+        expect(errors(file)).toEqual([]);
+    });
+
+    it.each([
+        [`#if \\\n0\nit's not code\n#endif\n`, []],
+        [`#if 1\nint a;\n#elif \\\r\n  (0) // off\r\nit's not code\r\n#endif\r\n`, ["if"]],
+    ])("is one whose condition is on a continued line: %j", (text, expectedAsked) => {
+        const asked: string[] = [];
+        const file = parse(text, { includeBranch: d => (asked.push(d.name), true) });
+        expect(skipped(file).map(s => s.trim())).toEqual([`it's not code`]);
+        expect(asked).toEqual(expectedAsked);
         expect(errors(file)).toEqual([]);
     });
 

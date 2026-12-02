@@ -1081,7 +1081,8 @@ export namespace LpcParser {
     /** Whether a directive is an `#if 0` or `#elif 0`. What it disables need not be code, so it is never read as tokens. */
     function isDisabledBranch(directive: PreservedDirective): boolean {
         if (directive.name !== "if" && directive.name !== "elif") return false;
-        const condition = sourceText.substring(directive.argument.pos, directive.argument.end).replace(/\/\*[^]*?\*\//g, " ").replace(/\/\/.*$/, "");
+        // (a line that ends in a backslash goes on in the next one: `#if \` and `0` are an `#if 0`)
+        const condition = sourceText.substring(directive.argument.pos, directive.argument.end).replace(/\\\r?\n|\\\r/g, "").replace(/\/\*[^]*?\*\//g, " ").replace(/\/\/.*$/, "");
         return /^\(*\s*0+\s*\)*$/.test(condition.trim());
     }
 
@@ -1141,6 +1142,18 @@ export namespace LpcParser {
                     }
                     break;
                 }
+                case SyntaxKind.LambdaToken:
+                    // The operator of a closure is one token, as the parser reads it (see
+                    // parseLambdaExpression): the `({` of `#'({` opens no brace. (A lambda token
+                    // of one character is the quote of a symbol.)
+                    if (scanner.getTokenEnd() - scanner.getTokenStart() === 2) {
+                        kind = scanner.scan();
+                        if (kind !== SyntaxKind.EndOfFileToken && kind !== SyntaxKind.DirectiveTrivia && kind !== SyntaxKind.ColonColonToken && !tokenIsIdentifierOrKeyword(kind)) {
+                            kind = scanner.reScanClosureOperatorToken();
+                        }
+                        continue;
+                    }
+                    break;
                 case SyntaxKind.TemplateHead:
                 case SyntaxKind.TemplateMiddle:
                     (templateBraceDepths ??= []).push(braceDepth);
