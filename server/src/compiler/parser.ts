@@ -2255,8 +2255,8 @@ export namespace LpcParser {
             case ParsingContext.TypeMembers:
                 return lookAhead(isTypeMemberStart);
             case ParsingContext.PropertySignatureNames:
-                // `*` starts an array member after a comma: `int one, *two;`
-                return token() === SyntaxKind.AsteriskToken || tokenIsIdentifierOrKeyword(token());
+                // `*` starts an array member after a comma: `int one, *two;` (two stars are one token)
+                return token() === SyntaxKind.AsteriskToken || token() === SyntaxKind.AsteriskAsteriskToken || tokenIsIdentifierOrKeyword(token());
             // case ParsingContext.ClassMembers:
             //     // We allow semicolons as class elements (as specified by ES6) as long as we're
             //     // not in error recovery.  If we're in error recovery, we don't want an errant
@@ -2300,7 +2300,8 @@ export namespace LpcParser {
             //         return isIdentifier() && !isHeritageClauseExtendsOrImplementsKeyword();
             //     }
             case ParsingContext.VariableDeclarations:
-                return isBindingIdentifier() || token() === SyntaxKind.AsteriskToken;
+                // (two stars are one token: `string a, **b;`)
+                return isBindingIdentifier() || token() === SyntaxKind.AsteriskToken || token() === SyntaxKind.AsteriskAsteriskToken;
             case ParsingContext.ForEachInitializers:
                 return isBindingIdentifier() || isTypeMemberStart();
             case ParsingContext.PragmaArguments:
@@ -4490,9 +4491,9 @@ export namespace LpcParser {
         while (token() != SyntaxKind.EndOfFileToken) {
             if (parseOptional(SyntaxKind.AsteriskToken)) {
                 type = finishNode(factory.createArrayTypeNode(type), pos);
-            } if (parseOptional(SyntaxKind.AsteriskAsteriskToken)) {
+            } else if (parseOptional(SyntaxKind.AsteriskAsteriskToken)) {
                 // instead of rescanning the star, just create a nested array node
-                type = finishNode(factory.createArrayTypeNode(factory.createArrayTypeNode(type)), pos);
+                type = finishNode(factory.createArrayTypeNode(finishNode(factory.createArrayTypeNode(type), pos)), pos);
             } else {
                 return type;
             }
@@ -5292,16 +5293,27 @@ export namespace LpcParser {
 
         // As in a variable declaration, a `*` belongs to the one name after it: in
         // `int *one, two;` only `one` is an array, and `int one, *two;` makes only `two` one.
-        // parseType() has already taken the first name's `*` into `type`, so every later
-        // member starts from the element type and adds its own `*`.
-        const baseType = isArrayTypeNode(type) && type.elementType ? type.elementType : type;
+        // parseType() has already taken the first name's stars into `type`, so every later
+        // member starts from the element type and adds its own. LDMud takes any number of
+        // them (prolang.y, `member_name_list ',' optional_stars L_IDENTIFIER`); two are one token.
+        let baseType = type;
+        while (isArrayTypeNode(baseType) && baseType.elementType) baseType = baseType.elementType;
         const memberTypes: TypeNode[] = [];
         const names = parseDelimitedList(ParsingContext.PropertySignatureNames, index => {
             const starPos = getPositionState();
-            const hasStar = parseOptional(SyntaxKind.AsteriskToken);
             let memberType: TypeNode = index === 0 ? type : factory.cloneNode(baseType);
             if (index > 0) setNodeFlags(memberType, memberType.flags | NodeFlags.Synthesized);
-            if (hasStar) memberType = finishNode(factory.createArrayTypeNode(memberType), starPos);
+            while (true) {
+                if (parseOptional(SyntaxKind.AsteriskToken)) {
+                    memberType = finishNode(factory.createArrayTypeNode(memberType), starPos);
+                }
+                else if (parseOptional(SyntaxKind.AsteriskAsteriskToken)) {
+                    memberType = finishNode(factory.createArrayTypeNode(finishNode(factory.createArrayTypeNode(memberType), starPos)), starPos);
+                }
+                else {
+                    break;
+                }
+            }
             memberTypes[index] = memberType;
             return parsePropertyName();
         });
@@ -5592,16 +5604,21 @@ export namespace LpcParser {
         //    string *foo, *bar, *baz;
         let tempType = parseType();
                 
-        // The type the stars of a name are put on: that of the declaration, without its own stars.
-        // A declaration can be without one (`*a, b;`, which FluffOS takes as `mixed *a, b;`).
-        const baseType = type && isArrayTypeNode(type) ? type.elementType : type;
+        // The type the stars of a name are put on: that of the declaration, without its own stars
+        // (`string **a, b, *c` declares a `string` and a `string*` after the first name).
+        // A declaration can be without one (`*a, b;`, which FluffOS compiles).
+        let baseType = type;
+        while (baseType && isArrayTypeNode(baseType)) baseType = baseType.elementType;
 
-        // check tempType for the array indicator
-        if (tempType && isArrayTypeNode(tempType) && !tempType.elementType && baseType) {
+        // The stars of this name are an array type without the type of its elements. LDMud takes
+        // any number of them (prolang.y, `name_list ',' optional_stars L_IDENTIFIER`).
+        let starType = tempType;
+        while (starType && isArrayTypeNode(starType) && starType.elementType) starType = starType.elementType;
+        if (starType && isArrayTypeNode(starType) && baseType) {
             // we can't use the original type node, as it's in the wrong place in our hierarchy.
             // so we'll clone it and reset the position to match this array indicator
             const elementType = finishNode(factory.cloneNode(baseType), pos);
-            (tempType as Mutable<ArrayTypeNode>).elementType = elementType;
+            (starType as Mutable<ArrayTypeNode>).elementType = elementType;
         } else if (index && (!tempType || !isArrayTypeNode(tempType)) && baseType && isArrayTypeNode(type)) {
             // type-in was an array but the decl type wasn't
             tempType = finishNode(factory.cloneNode(baseType), pos);            
