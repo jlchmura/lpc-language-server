@@ -46,7 +46,7 @@ describe("a named mapping shape", () => {
 
     it("reaches a foreach value variable, as an inline shape does", () => {
         expect(hoverOf(declared(`void f() { foreach(string k, mixed v in p) { v; } }\n`), "v; } }"))
-            .toBe("(local var) int v");
+            .toBe("(local var) string | int v");
     });
 
     it("gives a computed key the union, as an inline shape does", () => {

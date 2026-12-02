@@ -134,7 +134,7 @@ void f() {
   foreach(key, value in ([ "a": "b" ])) { }
 }
 `);
-        expect(msgs.some(m => m.includes("is not compatible with type"))).toBe(true);
+        expect(msgs.some(m => m.includes("Type 'string' is not assignable to type 'int'"))).toBe(true);
     });
 
     // `&` is accepted anywhere `ref` is (docs/lpc/constructs/ref.md), and the driver takes
