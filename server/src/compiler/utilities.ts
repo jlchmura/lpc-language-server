@@ -2912,13 +2912,15 @@ export function getTokenPosOfNode(node: Node, sourceFile?: SourceFileLike, inclu
         }
     }
 
-    const text = (sourceFile ?? getSourceFileOrIncludeOfNode(node))?.text;
+    const file = sourceFile ?? getSourceFileOrIncludeOfNode(node);
+    const text = file?.text;
     return text ? skipTrivia(
         text,
         node.pos,
         /*stopAfterLineBreak*/ false,
         /*stopAtComments*/ false,
         isInJSDoc(node),
+        (file as Partial<SourceFile>).languageVariant === LanguageVariant.LDMud,
     ) : node.pos;
 }
 

@@ -1223,15 +1223,20 @@ export namespace LpcParser {
         function addComments(from: number, to: number): void {
             for (let p = from; p < to; p++) {
                 if (text.charCodeAt(p) !== CharacterCodes.slash) continue;
-                const next = text.charCodeAt(p + 1);
+                // (as the scanner reads them: see its `/` case)
+                let open = p + 1;
+                while (text.charCodeAt(open) === CharacterCodes.backslash && isLineBreak(text.charCodeAt(open + 1))) {
+                    open += text.charCodeAt(open + 1) === CharacterCodes.carriageReturn && text.charCodeAt(open + 2) === CharacterCodes.lineFeed ? 3 : 2;
+                }
+                const next = text.charCodeAt(open);
                 if (next === CharacterCodes.slash) {
                     const start = p;
-                    p += 2;
-                    while (p < to && !isLineBreak(text.charCodeAt(p))) p++;
+                    p = open + 1;
+                    while (p < to && !(isLineBreak(text.charCodeAt(p)) && !(languageVariant === LanguageVariant.LDMud && text.charCodeAt(p - 1) === CharacterCodes.backslash))) p++;
                     result.push({ kind: SyntaxKind.SingleLineCommentTrivia, pos: start, end: p });
                 }
                 else if (next === CharacterCodes.asterisk) {
-                    const close = text.indexOf("*/", p + 2);
+                    const close = text.indexOf("*/", open + 1);
                     const end = close < 0 || close + 2 > to ? to : close + 2;
                     result.push({ kind: SyntaxKind.MultiLineCommentTrivia, pos: p, end });
                     p = end - 1;
@@ -1424,6 +1429,10 @@ export namespace LpcParser {
      */
     function enterInclude(directive: IncludeDirective): IncludeFrame | undefined {
         const localFilename = directive.content.length === 1 ? directive.content[0].text : directive.content.map(literal => literal.text).join("");
+        // (a parse that was given nothing to read files with finds none)
+        if (fileHandler === undefined) {
+            return undefined;
+        }
         const includeFile = fileHandler.loadIncludeFile(includeTop !== undefined ? includeTop.fileName : fileName, localFilename, directive.localFirst);
         const resolvedFilename = internIdentifier(includeFile.filename);
 
