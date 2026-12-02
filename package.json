@@ -29,7 +29,7 @@
         "test": "vitest run",
         "vsce:package": "vsce package",
         "vsce:publish": "vsce publish --pre-release",
-        "copy": "ncp ./efuns ./out/server/src/efuns"
+        "copy": "node -e \"require('fs').cpSync('efuns', 'out/server/src/efuns', { recursive: true })\""
     },
     "engines": {
         "vscode": "^1.75.0"

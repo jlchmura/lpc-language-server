@@ -712,6 +712,7 @@ export function couldStartTrivia(text: string, pos: number): boolean {
         case CharacterCodes.formFeed:
         case CharacterCodes.space:
         case CharacterCodes.slash:
+        case CharacterCodes.backslash:
         // starts of normal trivia
         // falls through
         case CharacterCodes.lessThan:
@@ -728,8 +729,59 @@ export function couldStartTrivia(text: string, pos: number): boolean {
     }
 }
 
-/** @internal */
-export function skipTrivia(text: string, pos: number, stopAfterLineBreak?: boolean, stopAtComments?: boolean, inJSDoc?: boolean): number {
+/**
+ * The position after the ends of continued lines (a backslash and a line break, each) at a
+ * position in a text, which is the position itself if no line is continued there.
+ *
+ * @internal
+ */
+export function skipContinuedLineEnds(text: string, pos: number): number {
+    while (text.charCodeAt(pos) === CharacterCodes.backslash) {
+        const ch = text.charCodeAt(pos + 1);
+        if (ch === CharacterCodes.lineFeed) pos += 2;
+        else if (ch === CharacterCodes.carriageReturn) pos += text.charCodeAt(pos + 2) === CharacterCodes.lineFeed ? 3 : 2;
+        else break;
+    }
+    return pos;
+}
+
+/**
+ * Where the second character of a comment's start is, for the position of a slash: after the
+ * slash, or after the ends of the continued lines that follow it (`/\` and `*` on two lines
+ * open a comment, as the scanner reads them). The character there need not start a comment.
+ *
+ * @internal
+ */
+export function getCommentOpenPosition(text: string, slashPos: number): number {
+    return text.charCodeAt(slashPos + 1) === CharacterCodes.backslash ? skipContinuedLineEnds(text, slashPos + 1) : slashPos + 1;
+}
+
+/**
+ * The end of a `//` comment, for a position inside of it: the end of its line, or, where a
+ * backslash at the end of a line continues the comment, that of the last line it goes on in.
+ *
+ * @internal
+ */
+export function getLineCommentEnd(text: string, pos: number, continued: boolean | undefined, end = text.length): number {
+    while (pos < end) {
+        const ch = text.charCodeAt(pos);
+        if (isLineBreak(ch)) {
+            if (!continued || text.charCodeAt(pos - 1) !== CharacterCodes.backslash) break;
+            // (a line break of two characters is one)
+            if (ch === CharacterCodes.carriageReturn && text.charCodeAt(pos + 1) === CharacterCodes.lineFeed) pos++;
+        }
+        pos++;
+    }
+    return pos;
+}
+
+/**
+ * @param continuedLineComments A `//` comment goes on in the next line if its line ends in a
+ * backslash, as it does to LDMud (see the scanner's `/` case).
+ *
+ * @internal
+ */
+export function skipTrivia(text: string, pos: number, stopAfterLineBreak?: boolean, stopAtComments?: boolean, inJSDoc?: boolean, continuedLineComments?: boolean): number {
     if (positionIsSynthesized(pos)) {
         return pos;
     }
@@ -761,19 +813,15 @@ export function skipTrivia(text: string, pos: number, stopAfterLineBreak?: boole
                 if (stopAtComments) {
                     break;
                 }
-                if (text.charCodeAt(pos + 1) === CharacterCodes.slash) {
-                    pos += 2;
-                    while (pos < text.length) {
-                        if (isLineBreak(text.charCodeAt(pos))) {
-                            break;
-                        }
-                        pos++;
-                    }
+                // (a comment starts here where it does to the scanner: see its `/` case)
+                const commentOpen = getCommentOpenPosition(text, pos);
+                if (text.charCodeAt(commentOpen) === CharacterCodes.slash) {
+                    pos = getLineCommentEnd(text, commentOpen + 1, continuedLineComments);
                     canConsumeStar = false;
                     continue;
                 }
-                if (text.charCodeAt(pos + 1) === CharacterCodes.asterisk) {
-                    pos += 2;
+                if (text.charCodeAt(commentOpen) === CharacterCodes.asterisk) {
+                    pos = commentOpen + 1;
                     while (pos < text.length) {
                         if (text.charCodeAt(pos) === CharacterCodes.asterisk && text.charCodeAt(pos + 1) === CharacterCodes.slash) {
                             pos += 2;
@@ -812,6 +860,16 @@ export function skipTrivia(text: string, pos: number, stopAfterLineBreak?: boole
                     continue;
                 }
                 break;
+
+            case CharacterCodes.backslash: {
+                // the end of a line that is continued is white space to the scanner
+                const continued = skipContinuedLineEnds(text, pos);
+                if (continued > pos) {
+                    pos = continued;
+                    continue;
+                }
+                break;
+            }
 
             default:
                 if (ch > CharacterCodes.maxAsciiCharacter && (isWhiteSpaceLike(ch))) {
@@ -2355,7 +2413,7 @@ export function createScanner(
             if (isLineBreak(ch)) break;
             if (ch !== CharacterCodes.space && ch !== CharacterCodes.tab && ch !== CharacterCodes.formFeed) return false;
         }
-        const nameStart = skipBlanks(pos + 1);
+        const nameStart = skipDirectiveGap(pos + 1);
         const nameEnd = scanDirectiveWord(nameStart);
         if (nameEnd === nameStart) return false;
 
@@ -2368,6 +2426,46 @@ export function createScanner(
     function skipBlanks(p: number): number {
         while (p < end && (charCodeUnchecked(p) === CharacterCodes.space || charCodeUnchecked(p) === CharacterCodes.tab)) p++;
         return p;
+    }
+
+    /**
+     * Where the name of a directive starts, for a position after its `#`. Blanks may come before
+     * the name, and in FluffOS block comments too (the SC_DIRECTIVE state of lexer.l). LDMud
+     * reads a comment there as the end of a name that is empty, so to it the line is no
+     * directive that it knows (handle_preprocessor_statement in lex.c).
+     */
+    function skipDirectiveGap(p: number): number {
+        p = skipBlanks(p);
+        if (languageVariant !== LanguageVariant.FluffOS) return p;
+        while (charCodeUnchecked(p) === CharacterCodes.slash && charCodeUnchecked(p + 1) === CharacterCodes.asterisk) {
+            const close = text.indexOf("*/", p + 2);
+            if (close < 0 || close + 2 > end) break;
+            p = skipBlanks(close + 2);
+        }
+        return p;
+    }
+
+    /** The position after the ends of continued lines (a backslash and a line break) at a position. */
+    function skipLineContinuations(p: number): number {
+        while (p + 1 < end && charCodeUnchecked(p) === CharacterCodes.backslash) {
+            const continued = lineBreakEnd(p + 1);
+            if (continued < 0) break;
+            p = continued;
+        }
+        return p;
+    }
+
+    /**
+     * The end of the line comment of a directive, for a position inside of it: the end of its
+     * line, or of the last line that continues it. A backslash at the end of a line continues
+     * the comment as it does the directive, to both drivers.
+     */
+    function lineCommentEnd(p: number): number {
+        while (true) {
+            p = lineEnd(p);
+            if (p >= end || charCodeUnchecked(p - 1) !== CharacterCodes.backslash) return p;
+            p = lineBreakEnd(p);
+        }
     }
 
     /** The end of the word at a position, which is the position itself if no word starts there. */
@@ -2418,12 +2516,17 @@ export function createScanner(
                     p = scanDirectiveString(p);
                     continue;
                 }
-                if (ch === CharacterCodes.slash && charCodeUnchecked(p + 1) === CharacterCodes.slash) {
-                    p = lineEnd(p);
+                if (ch === CharacterCodes.backtick && languageVariant === LanguageVariant.FluffOS) {
+                    p = scanDirectiveTemplate(p);
+                    continue;
+                }
+                const open = ch === CharacterCodes.slash ? charCodeUnchecked(p + 1) === CharacterCodes.backslash ? skipLineContinuations(p + 1) : p + 1 : -1;
+                if (open >= 0 && charCodeUnchecked(open) === CharacterCodes.slash) {
+                    p = lineCommentEnd(open + 1);
                     break;
                 }
-                if (ch === CharacterCodes.slash && charCodeUnchecked(p + 1) === CharacterCodes.asterisk) {
-                    const close = text.indexOf("*/", p + 2);
+                if (open >= 0 && charCodeUnchecked(open) === CharacterCodes.asterisk) {
+                    const close = text.indexOf("*/", open + 1);
                     if (close < 0 || close + 2 > end) {
                         p = lineEnd(p);
                         break;
@@ -2472,12 +2575,33 @@ export function createScanner(
         return p + 1;
     }
 
+    /**
+     * The position after the template that starts at `p` on a directive's line (FluffOS). Like a
+     * string, it may go on in a line that it continues with a backslash, and one that is not
+     * closed ends with its line (the SC_DIRECTIVE_TEMPLATE state of lexer.l). A `${` is text here.
+     */
+    function scanDirectiveTemplate(p: number): number {
+        for (let i = p + 1; i < end; i++) {
+            const ch = charCodeUnchecked(i);
+            if (ch === CharacterCodes.backslash) {
+                i = charCodeUnchecked(i + 1) === CharacterCodes.carriageReturn && charCodeUnchecked(i + 2) === CharacterCodes.lineFeed ? i + 2 : i + 1;
+            }
+            else if (ch === CharacterCodes.backtick) {
+                return i + 1;
+            }
+            else if (ch === CharacterCodes.lineFeed || ch === CharacterCodes.carriageReturn) {
+                return i;
+            }
+        }
+        return end;
+    }
+
     function skipDisabledBranch(): void {
         let depth = 0;
         while (pos < end) {
             const hash = skipBlanks(pos);
             if (charCodeUnchecked(hash) === CharacterCodes.hash) {
-                const nameStart = skipBlanks(hash + 1);
+                const nameStart = skipDirectiveGap(hash + 1);
                 switch (text.substring(nameStart, scanDirectiveWord(nameStart))) {
                     case "if":
                     case "ifdef":
@@ -2523,20 +2647,16 @@ export function createScanner(
             }
             switch (ch) {
                 case CharacterCodes.slash: {
-                    const next = text.charCodeAt(p + 1);
+                    const open = text.charCodeAt(p + 1) === CharacterCodes.backslash ? skipLineContinuations(p + 1) : p + 1;
+                    const next = text.charCodeAt(open);
                     if (next === CharacterCodes.slash) {
-                        // a line comment runs to the end of the line, which ends the directive
-                        p += 2;
-                        while (p < end) {
-                            const c = text.charCodeAt(p);
-                            if (c === CharacterCodes.lineFeed || c === CharacterCodes.carriageReturn) break;
-                            p++;
-                        }
+                        // a line comment runs to the end of the line, with the lines that continue it, which ends the directive
+                        p = lineCommentEnd(open + 1);
                         continue;
                     }
                     if (next === CharacterCodes.asterisk) {
                         // a block comment is trivia, also when it runs over several lines
-                        const close = text.indexOf("*/", p + 2);
+                        const close = text.indexOf("*/", open + 1);
                         if (close < 0 || close + 2 > end) return -1;
                         p = close + 2;
                         continue;
@@ -2898,25 +3018,37 @@ export function createScanner(
                     pos++;
                     return token = SyntaxKind.DotToken;
                 case CharacterCodes.slash:
+                    // (the two characters that open a comment may have the end of a continued line between them)
+                    const commentOpen = charCodeUnchecked(pos + 1) === CharacterCodes.backslash ? skipLineContinuations(pos + 1) : pos + 1;
                     // Single-line comment
-                    if (charCodeUnchecked(pos + 1) === CharacterCodes.slash) {
-                        pos += 2;
+                    if (charCodeUnchecked(commentOpen) === CharacterCodes.slash) {
+                        pos = commentOpen + 1;
 
-                        if (textHasOnlyLineFeeds()) {
-                            const lineFeed = text.indexOf("\n", pos);
-                            pos = lineFeed < 0 || lineFeed > end ? end : lineFeed;
-                        }
-                        else {
-                            while (pos < end) {
-                                if (isLineBreak(charCodeUnchecked(pos))) {
-                                    break;
-                                }
-                                pos++;
+                        while (true) {
+                            if (textHasOnlyLineFeeds()) {
+                                const lineFeed = text.indexOf("\n", pos);
+                                pos = lineFeed < 0 || lineFeed > end ? end : lineFeed;
                             }
+                            else {
+                                while (pos < end) {
+                                    if (isLineBreak(charCodeUnchecked(pos))) {
+                                        break;
+                                    }
+                                    pos++;
+                                }
+                            }
+                            // A line that ends in a backslash continues the comment: in a directive to
+                            // both drivers, and anywhere to LDMud (skip_pp_comment in lex.c). FluffOS
+                            // ends a comment in code with its line.
+                            if (pos < end && charCodeUnchecked(pos - 1) === CharacterCodes.backslash && (reportLineBreak || languageVariant === LanguageVariant.LDMud)) {
+                                pos = lineBreakEnd(pos);
+                                continue;
+                            }
+                            break;
                         }
 
                         // a comment directive has an `@` after the slashes; no other comment needs the test
-                        let directiveStart = tokenStart + 2;
+                        let directiveStart = commentOpen + 1;
                         if (charCodeUnchecked(directiveStart) === CharacterCodes.slash) directiveStart++;
                         while (directiveStart < pos && isWhiteSpaceSingleLine(charCodeUnchecked(directiveStart))) directiveStart++;
                         if (charCodeUnchecked(directiveStart) === CharacterCodes.at) {
@@ -2936,8 +3068,8 @@ export function createScanner(
                         }
                     }
                     // Multi-line comment
-                    if (charCodeUnchecked(pos + 1) === CharacterCodes.asterisk) {
-                        pos += 2;
+                    if (charCodeUnchecked(commentOpen) === CharacterCodes.asterisk) {
+                        pos = commentOpen + 1;
                         const isJSDoc = charCodeUnchecked(pos) === CharacterCodes.asterisk && charCodeUnchecked(pos + 1) !== CharacterCodes.slash;
 
                         let commentClosed = false;
@@ -3448,11 +3580,27 @@ export function createScanner(
         let ch = startCharacter;
         // skip whitespace
         while (pos < end && isWhiteSpaceSingleLine(ch)) ch = codePointUnchecked(++pos);
-        const firstNonWhitespacePos = pos - startPos + 1;
+        let firstNonWhitespacePos = pos - startPos + 1;
+        let nameStart = -1;
+        if (ch === CharacterCodes.slash) {
+            // FluffOS takes comments before the name too
+            const afterGap = skipDirectiveGap(pos);
+            if (afterGap > pos && isIdentifierStart(codePointUnchecked(afterGap), languageVersion)) {
+                pos = nameStart = afterGap;
+                ch = codePointUnchecked(pos);
+            }
+        }
         if (isIdentifierStart(ch, languageVersion)) {
             pos += charSize(ch);
             while (pos < end && isIdentifierPart(ch = codePointUnchecked(pos), languageVersion)) pos += charSize(ch);
-            tokenValue = text.substring(tokenStart, pos);
+            if (nameStart >= 0) {
+                // the value of a directive's token is its name after the hash, as if nothing were between them
+                tokenValue = "#" + text.substring(nameStart, pos);
+                firstNonWhitespacePos = 1;
+            }
+            else {
+                tokenValue = text.substring(tokenStart, pos);
+            }
             if (ch === CharacterCodes.backslash) {
                 tokenValue += scanIdentifierParts();
             }

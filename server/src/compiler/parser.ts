@@ -1,4 +1,4 @@
-import { ACatchExpression, CatchModifier, AwaitExpression, CoroutineCallExpression, DecltypeExpression, LpcTypeLiteralExpression, CoroutineInstruction, PromiseTypeNode, AmpersandToken, ArrayLiteralExpression, ArrayTypeNode, BaseNodeFactory, BinaryExpression, BinaryOperatorToken, BindingPattern, Block, BooleanLiteral, BreakOrContinueStatement, BreakStatement, ByRefElement, CallExpression, CaseBlock, CaseClause, CaseOrDefaultClause, CastExpression, CatchExpression, CatchStatement, TimeExpression, CharacterCodes, CloneObjectExpression, CommaListExpression, CommentRange, ConditionalExpression, ContinueStatement, Debug, DefaultClause, DefineDirective, Diagnostic, DiagnosticArguments, DiagnosticMessage, DiagnosticWithDetachedLocation, Diagnostics, DoWhileStatement, ElementAccessExpression, EndOfFileToken, EntityName, EvaluateExpression, Expression, ExpressionStatement, ExpressionWithTypeArguments, Extension, ForEachChildNodes, ForEachStatement, ForStatement, FunctionDeclaration, FunctionExpression, HasJSDoc, Identifier, IfStatement, ImpliedStringConcatExpression, ImportCandidateNode, IncludeDirective, IncludeDiagnosticOrigin, IncludeParseDiagnostic, InferTypeNode, InheritClauseNodeType, InheritDeclaration, InlineClosureExpression, IntersectionTypeNode, IterationStatement, JSDoc, JSDocAugmentsTag, JSDocAuthorTag, JSDocCallbackTag, JSDocClassTag, JSDocComment, JSDocDeprecatedTag, JSDocImplementsTag, JSDocLink, JSDocLinkCode, JSDocLinkPlain, JSDocMemberName, JSDocNameReference, JSDocOverloadTag, JSDocOverrideTag, JSDocParameterTag, JSDocParsingMode, JSDocPrivateTag, JSDocPropertyLikeTag, JSDocPropertyTag, JSDocProtectedTag, JSDocPublicTag, JSDocReturnTag, JSDocSatisfiesTag, JSDocSeeTag, JSDocSignature, JSDocSyntaxKind, JSDocTag, JSDocTemplateTag, JSDocText, JSDocThisTag, JSDocThrowsTag, JSDocTypeExpression, JSDocTypeLiteral, JSDocTypeTag, JSDocTypedefTag, JSDocUnknownTag, JSDocVariableTag, JSDocVariadicType, JsonMinusNumericLiteral, JsonObjectExpressionStatement, JsonSourceFile, KeywordSyntaxKind, LabeledStatement, LambdaExpression, LambdaIdentifierExpression, LambdaOperatorExpression, LambdaOperatorToken, QuotedArrayExpression, LanguageVariant, LeftHandSideExpression, LiteralExpression, LiteralLikeNode, LiteralTypeNode, createMacroEnvironment, MacroEnvironment, MacroPositionSnapshot, evaluatePreprocessorCondition, EfunDefinedOperator, PreprocessorToken, LpcFileHandler, LpcLoadImportResult, Macro, MacroParameter, PreserveDirectivesOptions, PreservedDirective, PreservedToken, isLineBreak, isShebangTrivia, scanShebangTrivia, MapLike, MappingEntryExpression, MappingLiteralExpression, MappingTypeNode, MappingTypeEntryNode, MemberExpression, MethodSignature, MissingDeclaration, Modifier, ModifierFlags, ModifierLike, Mutable, modifierToFlag, modifiersToFlags, isModifier, MutableNodeArray, NamedObjectTypeNode, NewExpression, NewExpressionArgument, NewStructExpression, Node, NodeArray, NodeFactory, NodeFactoryFlags, NodeFlags, NullLiteral, NumericLiteral, ObjectLiteralElementLike, ObjectLiteralExpression, OperatorPrecedence, ParameterDeclaration, ParenthesizedExpression, ParenthesizedTypeNode, PositionState, PostfixUnaryExpression, PostfixUnaryOperator, PragmaContext, PragmaDefinition, PragmaDirective, PragmaKindFlags, PragmaMap, PragmaPseudoMap, PragmaPseudoMapEntry, PrefixUnaryExpression, PrefixUnaryOperator, PreprocessorDirective, PrimaryExpression, PropertyAccessEntityNameExpression, PropertyAccessExpression, PropertyAccessToken, PropertyAssignment, PropertyDeclaration, PropertyName, PropertySignature, PunctuationOrKeywordSyntaxKind, PunctuationSyntaxKind, QualifiedName, QuestionDotToken, RangeExpression, RefToken, ResolutionMode, ReturnStatement, ScriptKind, ScriptTarget, ShorthandPropertyAssignment, SourceFile, SpreadElement, Statement, StringLiteral, StructDeclaration, StructNameQualifier, StructTypeNode, SuperAccessExpression, SwitchStatement, SyntaxKind, TemplateExpression, TemplateSpan, Ternary, TextChangeRange, TextRange, Token, TupleTypeNode, TypeAssertion, TypeElement, TypeLiteralNode, TypeNode, TypeParameterDeclaration, TypePredicateNode, TypeReferenceNode, UnaryExpression, UndefDirective, UnionTypeNode, UpdateExpression, VariableDeclaration, VariableDeclarationList, VariableStatement, WhileStatement, addRange, addRelatedInfo, append, attachFileToDiagnostics, canHaveJSDoc, commentPragmas, concatenate, containsParseError, createDetachedDiagnostic, createNodeFactory, createScanner, emptyArray, emptyMap, fileExtensionIs, first, firstOrUndefined, flatten, forEach, forEachEntry, getAnyExtensionFromPath, getBaseFileName, getBinaryOperatorPrecedence, getDirectoryPath, getFullWidth, getJSDocCommentRanges, getLeadingCommentRanges, getSpellingSuggestion, idText, identity, isArray, isArrayTypeNode, isAssignmentOperator, isBinaryExpression, isIdentifier as isIdentifierNode, isIdentifierText, isJSDocReturnTag, isJSDocTypeTag, isKeyword, isKeywordOrPunctuation, isLeftHandSideExpression, isLiteralKind, isModifierKind, isNonReservedKeyword, isParenthesizedExpression, isStringLiteral, isStringOrNumericLiteralLike, isStructTypeNode, isTemplateExpression, isTypeReferenceNode, last, lastOrUndefined, map, mapDefined, nodeIsMissing, nodeIsPresent, objectAllocator, performance, setNodeFlags, setParent, setParentRecursive, setTextRangePos, setTextRangePosEnd, setTextRangePosWidth, skipTrivia, some, startsWith, supportedDeclarationExtensions, textToKeywordObj, toArray, tokenIsIdentifierOrKeyword, tokenToString, tracing } from "./_namespaces/lpc";
+import { ACatchExpression, CatchModifier, AwaitExpression, CoroutineCallExpression, DecltypeExpression, LpcTypeLiteralExpression, CoroutineInstruction, PromiseTypeNode, AmpersandToken, ArrayLiteralExpression, ArrayTypeNode, BaseNodeFactory, BinaryExpression, BinaryOperatorToken, BindingPattern, Block, BooleanLiteral, BreakOrContinueStatement, BreakStatement, ByRefElement, CallExpression, CaseBlock, CaseClause, CaseOrDefaultClause, CastExpression, CatchExpression, CatchStatement, TimeExpression, CharacterCodes, CloneObjectExpression, CommaListExpression, CommentRange, ConditionalExpression, ContinueStatement, Debug, DefaultClause, DefineDirective, Diagnostic, DiagnosticArguments, DiagnosticMessage, DiagnosticWithDetachedLocation, Diagnostics, DoWhileStatement, ElementAccessExpression, EndOfFileToken, EntityName, EvaluateExpression, Expression, ExpressionStatement, ExpressionWithTypeArguments, Extension, ForEachChildNodes, ForEachStatement, ForStatement, FunctionDeclaration, FunctionExpression, HasJSDoc, Identifier, IfStatement, ImpliedStringConcatExpression, ImportCandidateNode, IncludeDirective, IncludeDiagnosticOrigin, IncludeParseDiagnostic, InferTypeNode, InheritClauseNodeType, InheritDeclaration, InlineClosureExpression, IntersectionTypeNode, IterationStatement, JSDoc, JSDocAugmentsTag, JSDocAuthorTag, JSDocCallbackTag, JSDocClassTag, JSDocComment, JSDocDeprecatedTag, JSDocImplementsTag, JSDocLink, JSDocLinkCode, JSDocLinkPlain, JSDocMemberName, JSDocNameReference, JSDocOverloadTag, JSDocOverrideTag, JSDocParameterTag, JSDocParsingMode, JSDocPrivateTag, JSDocPropertyLikeTag, JSDocPropertyTag, JSDocProtectedTag, JSDocPublicTag, JSDocReturnTag, JSDocSatisfiesTag, JSDocSeeTag, JSDocSignature, JSDocSyntaxKind, JSDocTag, JSDocTemplateTag, JSDocText, JSDocThisTag, JSDocThrowsTag, JSDocTypeExpression, JSDocTypeLiteral, JSDocTypeTag, JSDocTypedefTag, JSDocUnknownTag, JSDocVariableTag, JSDocVariadicType, JsonMinusNumericLiteral, JsonObjectExpressionStatement, JsonSourceFile, KeywordSyntaxKind, LabeledStatement, LambdaExpression, LambdaIdentifierExpression, LambdaOperatorExpression, LambdaOperatorToken, QuotedArrayExpression, LanguageVariant, LeftHandSideExpression, LiteralExpression, LiteralLikeNode, LiteralTypeNode, createMacroEnvironment, MacroEnvironment, MacroPositionSnapshot, evaluatePreprocessorCondition, EfunDefinedOperator, PreprocessorToken, LpcFileHandler, LpcLoadImportResult, Macro, MacroParameter, PreserveDirectivesOptions, PreservedDirective, PreservedToken, isLineBreak, isWhiteSpaceSingleLine, getCommentOpenPosition, getLineCommentEnd, isShebangTrivia, scanShebangTrivia, MapLike, MappingEntryExpression, MappingLiteralExpression, MappingTypeNode, MappingTypeEntryNode, MemberExpression, MethodSignature, MissingDeclaration, Modifier, ModifierFlags, ModifierLike, Mutable, modifierToFlag, modifiersToFlags, isModifier, MutableNodeArray, NamedObjectTypeNode, NewExpression, NewExpressionArgument, NewStructExpression, Node, NodeArray, NodeFactory, NodeFactoryFlags, NodeFlags, NullLiteral, NumericLiteral, ObjectLiteralElementLike, ObjectLiteralExpression, OperatorPrecedence, ParameterDeclaration, ParenthesizedExpression, ParenthesizedTypeNode, PositionState, PostfixUnaryExpression, PostfixUnaryOperator, PragmaContext, PragmaDefinition, PragmaDirective, PragmaKindFlags, PragmaMap, PragmaPseudoMap, PragmaPseudoMapEntry, PrefixUnaryExpression, PrefixUnaryOperator, PreprocessorDirective, PrimaryExpression, PropertyAccessEntityNameExpression, PropertyAccessExpression, PropertyAccessToken, PropertyAssignment, PropertyDeclaration, PropertyName, PropertySignature, PunctuationOrKeywordSyntaxKind, PunctuationSyntaxKind, QualifiedName, QuestionDotToken, RangeExpression, RefToken, ResolutionMode, ReturnStatement, ScriptKind, ScriptTarget, ShorthandPropertyAssignment, SourceFile, SpreadElement, Statement, StringLiteral, StructDeclaration, StructNameQualifier, StructTypeNode, SuperAccessExpression, SwitchStatement, SyntaxKind, TemplateExpression, TemplateSpan, Ternary, TextChangeRange, TextRange, Token, TupleTypeNode, TypeAssertion, TypeElement, TypeLiteralNode, TypeNode, TypeParameterDeclaration, TypePredicateNode, TypeReferenceNode, UnaryExpression, UndefDirective, UnionTypeNode, UpdateExpression, VariableDeclaration, VariableDeclarationList, VariableStatement, WhileStatement, addRange, addRelatedInfo, append, attachFileToDiagnostics, canHaveJSDoc, commentPragmas, concatenate, containsParseError, createDetachedDiagnostic, createNodeFactory, createScanner, emptyArray, emptyMap, fileExtensionIs, first, firstOrUndefined, flatten, forEach, forEachEntry, getAnyExtensionFromPath, getBaseFileName, getBinaryOperatorPrecedence, getDirectoryPath, getFullWidth, getJSDocCommentRanges, getLeadingCommentRanges, getSpellingSuggestion, idText, identity, isArray, isArrayTypeNode, isAssignmentOperator, isBinaryExpression, isIdentifier as isIdentifierNode, isIdentifierText, isJSDocReturnTag, isJSDocTypeTag, isKeyword, isKeywordOrPunctuation, isLeftHandSideExpression, isLiteralKind, isModifierKind, isNonReservedKeyword, isParenthesizedExpression, isStringLiteral, isStringOrNumericLiteralLike, isStructTypeNode, isTemplateExpression, isTypeReferenceNode, last, lastOrUndefined, map, mapDefined, nodeIsMissing, nodeIsPresent, objectAllocator, performance, setNodeFlags, setParent, setParentRecursive, setTextRangePos, setTextRangePosEnd, setTextRangePosWidth, skipTrivia, some, startsWith, supportedDeclarationExtensions, textToKeywordObj, toArray, tokenIsIdentifierOrKeyword, tokenToString, tracing } from "./_namespaces/lpc";
 
 const enum SpeculationKind {
     TryParse,
@@ -239,6 +239,11 @@ export namespace LpcParser {
      * insertion), so this is deliberately scoped rather than applied globally.
      */
     var suppressSemicolonInsertion: boolean = false;
+    /** An `#include` named a file that could not be read, so there may be macros that are not known. */
+    var includeNotRead: boolean = false;
+    /** Where the statement that is being parsed starts, and in which file. */
+    var statementStart: number = 0;
+    var statementFileName: string = "";
     var contextFlags: NodeFlags;
     var parseErrorBeforeNextFinishedNode = false;
     var parseDiagnostics: DiagnosticWithDetachedLocation[];
@@ -402,6 +407,9 @@ export namespace LpcParser {
         topLevel = true;
         defaultVisibility = { functions: 0, variables: 0, structs: 0 };
         suppressSemicolonInsertion = false;
+        includeNotRead = false;
+        statementStart = 0;
+        statementFileName = "";
         identifiers = new Map<string, string>();        
         identifierCount = 0;                
         inherits = [];
@@ -1031,7 +1039,7 @@ export namespace LpcParser {
         }
 
         const directive = recordPreservedDirective();
-        const bodyStart = getStartOfNextLine(directive.end);
+        const bodyStart = getBranchBodyStart(directive);
         let bodyEnd = -1;
         if (isDisabledBranch(directive)) {
             scanner.resetTokenState(bodyStart);
@@ -1084,6 +1092,26 @@ export namespace LpcParser {
         // (a line that ends in a backslash goes on in the next one: `#if \` and `0` are an `#if 0`)
         const condition = sourceText.substring(directive.argument.pos, directive.argument.end).replace(/\\\r?\n|\\\r/g, "").replace(/\/\*[^]*?\*\//g, " ").replace(/\/\/.*$/, "");
         return /^\(*\s*0+\s*\)*$/.test(condition.trim());
+    }
+
+    /**
+     * Where the lines after a directive start. A block comment that the directive's line ends
+     * in may go on in further lines. It is no part of the directive then (see the scanner's
+     * scanDirectiveLineEnd), and the lines that it covers are none of a branch: both drivers
+     * read the comment as white space of the directive's line.
+     */
+    function getBranchBodyStart(directive: PreservedDirective): number {
+        let pos = directive.end;
+        while (isWhiteSpaceSingleLine(sourceText.charCodeAt(pos))) pos++;
+        if (sourceText.charCodeAt(pos) === CharacterCodes.slash) {
+            // (the comment may start with a slash and an asterisk on two lines, one continued by the other)
+            const open = getCommentOpenPosition(sourceText, pos);
+            if (sourceText.charCodeAt(open) === CharacterCodes.asterisk) {
+                const close = sourceText.indexOf("*/", open + 1);
+                if (close >= 0) pos = close + 2;
+            }
+        }
+        return getStartOfNextLine(pos);
     }
 
     function getStartOfNextLine(pos: number): number {
@@ -1223,15 +1251,16 @@ export namespace LpcParser {
         function addComments(from: number, to: number): void {
             for (let p = from; p < to; p++) {
                 if (text.charCodeAt(p) !== CharacterCodes.slash) continue;
-                const next = text.charCodeAt(p + 1);
+                // (as the scanner reads them: see its `/` case)
+                const open = getCommentOpenPosition(text, p);
+                const next = text.charCodeAt(open);
                 if (next === CharacterCodes.slash) {
                     const start = p;
-                    p += 2;
-                    while (p < to && !isLineBreak(text.charCodeAt(p))) p++;
+                    p = getLineCommentEnd(text, open + 1, languageVariant === LanguageVariant.LDMud, to);
                     result.push({ kind: SyntaxKind.SingleLineCommentTrivia, pos: start, end: p });
                 }
                 else if (next === CharacterCodes.asterisk) {
-                    const close = text.indexOf("*/", p + 2);
+                    const close = text.indexOf("*/", open + 1);
                     const end = close < 0 || close + 2 > to ? to : close + 2;
                     result.push({ kind: SyntaxKind.MultiLineCommentTrivia, pos: p, end });
                     p = end - 1;
@@ -1424,6 +1453,11 @@ export namespace LpcParser {
      */
     function enterInclude(directive: IncludeDirective): IncludeFrame | undefined {
         const localFilename = directive.content.length === 1 ? directive.content[0].text : directive.content.map(literal => literal.text).join("");
+        // (a parse that was given nothing to read files with finds none)
+        if (fileHandler === undefined) {
+            includeNotRead = true;
+            return undefined;
+        }
         const includeFile = fileHandler.loadIncludeFile(includeTop !== undefined ? includeTop.fileName : fileName, localFilename, directive.localFirst);
         const resolvedFilename = internIdentifier(includeFile.filename);
 
@@ -1439,6 +1473,7 @@ export namespace LpcParser {
 
         const source = includeFile.source;
         if (!(source?.length > 0)) {
+            if (source === undefined) includeNotRead = true;
             return undefined;
         }
 
@@ -2854,6 +2889,17 @@ export namespace LpcParser {
     }
 
     function parseStatement(): Statement {
+        const saveStatementStart = statementStart;
+        const saveStatementFileName = statementFileName;
+        statementStart = scanner.getTokenStart();
+        statementFileName = scanner.getFileName();
+        const statement = parseStatementWorker();
+        statementStart = saveStatementStart;
+        statementFileName = saveStatementFileName;
+        return statement;
+    }
+
+    function parseStatementWorker(): Statement {
         switch (token()) {            
             case SyntaxKind.InheritKeyword:                
                 return parseInheritStatement();
@@ -2958,7 +3004,11 @@ export namespace LpcParser {
             return true;
         } else {
             parseErrorAtCurrentToken(Diagnostics.Expected_newline_after_directive);
-            return false;
+            // the rest of the line belongs to the directive, and is no statement of its own
+            while (token() !== SyntaxKind.NewLineTrivia && token() !== SyntaxKind.EndOfFileToken) {
+                nextToken();
+            }
+            return true;
         }            
     }
 
@@ -3660,10 +3710,14 @@ export namespace LpcParser {
         parseExpectedMatchingBrackets(SyntaxKind.OpenParenToken, SyntaxKind.CloseParenToken, openParenParsed, openParenPosition, openParenFilename);
 
         // From: https://mail.mozilla.org/pipermail/es-discuss/2011-August/016188.html
-        // 157 min --- All allen at wirfs-brock.com CONF --- "do{;}while(false)false" prohibited in
-        // spec but allowed in consensus reality. Approved -- this is the de-facto standard whereby
-        //  do;while(0)x will have a semicolon inserted before x.
-        parseOptional(SyntaxKind.SemicolonToken);
+        // Both drivers end the statement with a semicolon (`L_DO statement L_WHILE '(' comma_expr ')' ';'`).
+        // With directives preserved it stays optional: a macro that is not expanded may hold it.
+        if (preserveDirectives !== undefined) {
+            parseOptional(SyntaxKind.SemicolonToken);
+        }
+        else {
+            parseSemicolon();
+        }
         return withJSDoc(finishNode(factory.createDoWhileStatement(statement, expression), pos), hasJSDoc);
     }
 
@@ -4146,8 +4200,38 @@ export namespace LpcParser {
             // consume the semicolon if it was explicitly provided.
             nextToken();
         }
+        else {
+            reportMissingSemicolon();
+        }
 
         return true;
+    }
+
+    /**
+     * A statement ended at a line break, a `}` or the end of the file with no semicolon. The
+     * parser reads on as if one were there, which keeps the tree of code that is being typed,
+     * but both drivers need it (prolang.y and grammar.y have no rule without it), so it is an
+     * error, reported after the last token of the statement.
+     *
+     * A macro may stand for a whole statement, semicolon included. Where macros are expanded
+     * that shows by itself. It does not in a file one of whose includes could not be read: a
+     * name on a line of its own may be a macro of that include, so nothing is reported there.
+     * Nor is it where directives are preserved and no macro is expanded.
+     *
+     * A statement that has an error already gets no second one for how it ends.
+     */
+    function reportMissingSemicolon(): void {
+        if (preserveDirectives !== undefined || includeNotRead) {
+            return;
+        }
+        // (the errors of a statement's first token are older than the statement, so the count of them does not tell)
+        for (let i = parseDiagnostics.length - 1; i >= 0; i--) {
+            const diagnostic = parseDiagnostics[i];
+            if (diagnostic.start >= statementStart && diagnostic.fileName === statementFileName) {
+                return;
+            }
+        }
+        parseErrorAtPosition(scanner.getTokenFullStart(), 0, scanner.getFileName(), Diagnostics._0_expected, tokenToString(SyntaxKind.SemicolonToken));
     }
 
     function parseSemicolon(): boolean {
@@ -5249,7 +5333,15 @@ export namespace LpcParser {
         // the struct members are parsed as a type
         const type = parseType();        
                     
-        parseSemicolon();
+        // LDMud ends a struct with a semicolon (struct_decl in prolang.y). FluffOS has none
+        // after a class (type_decl in grammar.y), and takes one there as it does after any
+        // definition (opt_semicolon).
+        if (languageVariant === LanguageVariant.FluffOS) {
+            parseOptional(SyntaxKind.SemicolonToken);
+        }
+        else {
+            parseSemicolon();
+        }
 
         const node = factory.createStructDeclarationNode(modifiers, name, heritageName, type)
         return withJSDoc(finishNode(node, pos), hasJSDoc);
@@ -7148,9 +7240,17 @@ export namespace LpcParser {
     }
 
     function parseInlineClosureStatement(): Statement {
-        return isStartOfExpressionStatement() && !isStartOfDeclaration() && !isDirective()
-            ? parseExpressionOrLabeledStatement(/*allowInlineClosureValue*/ true)
-            : parseStatement();
+        if (isStartOfExpressionStatement() && !isStartOfDeclaration() && !isDirective()) {
+            const saveStatementStart = statementStart;
+            const saveStatementFileName = statementFileName;
+            statementStart = scanner.getTokenStart();
+            statementFileName = scanner.getFileName();
+            const statement = parseExpressionOrLabeledStatement(/*allowInlineClosureValue*/ true);
+            statementStart = saveStatementStart;
+            statementFileName = saveStatementFileName;
+            return statement;
+        }
+        return parseStatement();
     }
 
     function parseInlineClosureBlock(): Block {
