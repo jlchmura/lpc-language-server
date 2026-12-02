@@ -261,3 +261,70 @@ describe.each(variants)("a block comment that a directive's line ends in, and th
         expect(names(file)).toEqual(["a", "x"]);
     });
 });
+
+describe("where a node starts after a comment that the scanner read over", () => {
+    it.each([false, true])("is after a // comment that goes on over a line break of two characters (LDMud, directives preserved: %s)", preserve => {
+        const file = parse("int a; // note \\\r\nignored\r\nint x;\r\n", LDMud, preserve);
+        expect(errors(file)).toEqual([]);
+        expect(statements(file)).toEqual(["int a;", "int x;"]);
+        if (preserve) expect(comments(file)).toEqual(["// note \\\r\nignored"]);
+    });
+
+    it("is after each line of such a comment (LDMud)", () => {
+        const file = preserved("// one \\\r\n// two \\\r\nignored\r\nint x;\r\n", LDMud);
+        expect(statements(file)).toEqual(["int x;"]);
+        expect(comments(file)).toEqual(["// one \\\r\n// two \\\r\nignored"]);
+    });
+
+    it.each(variants)("is after a comment whose two first characters are on two lines (%s)", (_, variant) => {
+        for (const [text, comment] of [
+            ["/\\\n* note */\nint x;\n", "/\\\n* note */"],
+            ["/\\\r\n* note */\r\nint x;\r\n", "/\\\r\n* note */"],
+            ["/\\\n\\\n* note */\nint x;\n", "/\\\n\\\n* note */"],
+            ["/\\\n/ note\nint x;\n", "/\\\n/ note"],
+        ]) {
+            for (const preserve of [false, true]) {
+                const file = parse(text, variant, preserve);
+                expect(errors(file)).toEqual([]);
+                expect(statements(file)).toEqual(["int x;"]);
+                if (preserve) expect(comments(file)).toEqual([comment]);
+            }
+        }
+    });
+
+    it.each(variants)("is at a slash that starts no comment (%s)", (_, variant) => {
+        const file = compiled("int x = 6 /\\\n  2;\n", variant);
+        const initializer = (file.statements[0] as lpc.VariableStatement).declarationList.declarations[0].initializer as lpc.BinaryExpression;
+        expect(errors(file)).toEqual([]);
+        expect(initializer.operatorToken.getText(file)).toBe("/");
+        expect(initializer.right.getText(file)).toBe("2");
+    });
+});
+
+describe.each(variants)("an #if 0 whose line ends in a comment that starts on two lines (%s)", (_, variant) => {
+    const text = "#if 0 /\\\n* note\n#endif\n*/\ndisabled text\n#endif\nint x;\n";
+
+    it("skips the lines after the comment, and none of the comment", () => {
+        const file = preserved(text, variant);
+        expect(errors(file)).toEqual([]);
+        expect(directives(file)).toEqual(["#if 0", "#endif"]);
+        expect(comments(file)).toEqual(["/\\\n* note\n#endif\n*/"]);
+        expect((file.inactiveCodeRanges ?? []).map(r => text.substring(r.pos, r.end))).toEqual(["disabled text\n"]);
+        expect(statements(file)).toEqual(["int x;"]);
+    });
+
+    it("does so in a branch that is not parsed", () => {
+        const source = text.replace("#if 0", "#ifdef A");
+        const file = lpc.createSourceFile("/test.c", source, { languageVersion: lpc.ScriptTarget.LPC, jsDocParsingMode: lpc.JSDocParsingMode.ParseNone, preserveDirectives: { includeBranch: () => false } }, /*setParentNodes*/ true, lpc.ScriptKind.LPC, variant);
+        expect(errors(file)).toEqual([]);
+        expect(directives(file)).toEqual(["#ifdef A", "#endif"]);
+        expect((file.inactiveCodeRanges ?? []).map(r => source.substring(r.pos, r.end))).toEqual(["disabled text\n"]);
+        expect(statements(file)).toEqual(["int x;"]);
+    });
+
+    it("does so when directives are acted on", () => {
+        const file = compiled(text, variant);
+        expect(errors(file)).toEqual([]);
+        expect(statements(file)).toEqual(["int x;"]);
+    });
+});

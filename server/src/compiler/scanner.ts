@@ -712,6 +712,7 @@ export function couldStartTrivia(text: string, pos: number): boolean {
         case CharacterCodes.formFeed:
         case CharacterCodes.space:
         case CharacterCodes.slash:
+        case CharacterCodes.backslash:
         // starts of normal trivia
         // falls through
         case CharacterCodes.lessThan:
@@ -728,10 +729,57 @@ export function couldStartTrivia(text: string, pos: number): boolean {
     }
 }
 
-/** @internal */
+/**
+ * The position after the ends of continued lines (a backslash and a line break, each) at a
+ * position in a text, which is the position itself if no line is continued there.
+ *
+ * @internal
+ */
+export function skipContinuedLineEnds(text: string, pos: number): number {
+    while (text.charCodeAt(pos) === CharacterCodes.backslash) {
+        const ch = text.charCodeAt(pos + 1);
+        if (ch === CharacterCodes.lineFeed) pos += 2;
+        else if (ch === CharacterCodes.carriageReturn) pos += text.charCodeAt(pos + 2) === CharacterCodes.lineFeed ? 3 : 2;
+        else break;
+    }
+    return pos;
+}
+
+/**
+ * Where the second character of a comment's start is, for the position of a slash: after the
+ * slash, or after the ends of the continued lines that follow it (`/\` and `*` on two lines
+ * open a comment, as the scanner reads them). The character there need not start a comment.
+ *
+ * @internal
+ */
+export function getCommentOpenPosition(text: string, slashPos: number): number {
+    return text.charCodeAt(slashPos + 1) === CharacterCodes.backslash ? skipContinuedLineEnds(text, slashPos + 1) : slashPos + 1;
+}
+
+/**
+ * The end of a `//` comment, for a position inside of it: the end of its line, or, where a
+ * backslash at the end of a line continues the comment, that of the last line it goes on in.
+ *
+ * @internal
+ */
+export function getLineCommentEnd(text: string, pos: number, continued: boolean | undefined, end = text.length): number {
+    while (pos < end) {
+        const ch = text.charCodeAt(pos);
+        if (isLineBreak(ch)) {
+            if (!continued || text.charCodeAt(pos - 1) !== CharacterCodes.backslash) break;
+            // (a line break of two characters is one)
+            if (ch === CharacterCodes.carriageReturn && text.charCodeAt(pos + 1) === CharacterCodes.lineFeed) pos++;
+        }
+        pos++;
+    }
+    return pos;
+}
+
 /**
  * @param continuedLineComments A `//` comment goes on in the next line if its line ends in a
  * backslash, as it does to LDMud (see the scanner's `/` case).
+ *
+ * @internal
  */
 export function skipTrivia(text: string, pos: number, stopAfterLineBreak?: boolean, stopAtComments?: boolean, inJSDoc?: boolean, continuedLineComments?: boolean): number {
     if (positionIsSynthesized(pos)) {
@@ -765,19 +813,15 @@ export function skipTrivia(text: string, pos: number, stopAfterLineBreak?: boole
                 if (stopAtComments) {
                     break;
                 }
-                if (text.charCodeAt(pos + 1) === CharacterCodes.slash) {
-                    pos += 2;
-                    while (pos < text.length) {
-                        if (isLineBreak(text.charCodeAt(pos)) && !(continuedLineComments && text.charCodeAt(pos - 1) === CharacterCodes.backslash)) {
-                            break;
-                        }
-                        pos++;
-                    }
+                // (a comment starts here where it does to the scanner: see its `/` case)
+                const commentOpen = getCommentOpenPosition(text, pos);
+                if (text.charCodeAt(commentOpen) === CharacterCodes.slash) {
+                    pos = getLineCommentEnd(text, commentOpen + 1, continuedLineComments);
                     canConsumeStar = false;
                     continue;
                 }
-                if (text.charCodeAt(pos + 1) === CharacterCodes.asterisk) {
-                    pos += 2;
+                if (text.charCodeAt(commentOpen) === CharacterCodes.asterisk) {
+                    pos = commentOpen + 1;
                     while (pos < text.length) {
                         if (text.charCodeAt(pos) === CharacterCodes.asterisk && text.charCodeAt(pos + 1) === CharacterCodes.slash) {
                             pos += 2;
@@ -816,6 +860,16 @@ export function skipTrivia(text: string, pos: number, stopAfterLineBreak?: boole
                     continue;
                 }
                 break;
+
+            case CharacterCodes.backslash: {
+                // the end of a line that is continued is white space to the scanner
+                const continued = skipContinuedLineEnds(text, pos);
+                if (continued > pos) {
+                    pos = continued;
+                    continue;
+                }
+                break;
+            }
 
             default:
                 if (ch > CharacterCodes.maxAsciiCharacter && (isWhiteSpaceLike(ch))) {
