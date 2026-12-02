@@ -5592,15 +5592,19 @@ export namespace LpcParser {
         //    string *foo, *bar, *baz;
         let tempType = parseType();
                 
+        // The type the stars of a name are put on: that of the declaration, without its own stars.
+        // A declaration can be without one (`*a, b;`, which FluffOS takes as `mixed *a, b;`).
+        const baseType = type && isArrayTypeNode(type) ? type.elementType : type;
+
         // check tempType for the array indicator
-        if (tempType && isArrayTypeNode(tempType) && !tempType.elementType && type) {
+        if (tempType && isArrayTypeNode(tempType) && !tempType.elementType && baseType) {
             // we can't use the original type node, as it's in the wrong place in our hierarchy.
             // so we'll clone it and reset the position to match this array indicator
-            const elementType = finishNode(factory.cloneNode(isArrayTypeNode(type) ? type.elementType : type), pos);
+            const elementType = finishNode(factory.cloneNode(baseType), pos);
             (tempType as Mutable<ArrayTypeNode>).elementType = elementType;
-        } else if (index && (!tempType || !isArrayTypeNode(tempType)) && type && isArrayTypeNode(type)) {
+        } else if (index && (!tempType || !isArrayTypeNode(tempType)) && baseType && isArrayTypeNode(type)) {
             // type-in was an array but the decl type wasn't
-            tempType = finishNode(factory.cloneNode(type.elementType), pos);            
+            tempType = finishNode(factory.cloneNode(baseType), pos);            
         }  
 
         // `int ref n` and `int & n` are the same declaration -- docs/lpc/constructs/ref.md
