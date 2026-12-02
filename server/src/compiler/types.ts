@@ -1062,6 +1062,11 @@ export const enum SyntaxKind {
     MappingTypeEntry,
     /** One `name [expr]` modifier of an LDMud `catch(expr; nolog, reserve 1000)`. */
     CatchModifier,
+    /**
+     * A whole directive line, read as one token by a parse that preserves directives (see
+     * CreateSourceFileOptions.preserveDirectives). Past the other trivia, so that no kind is renumbered.
+     */
+    DirectiveTrivia,
 
     // Enum value count
     Count,
@@ -3121,6 +3126,44 @@ export interface LineAndCharacter {
 }
 
 /**
+ * Makes the parser keep the preprocessor directives of a file instead of acting on them, for a
+ * tool that has to print the file again (a formatter). A directive is then trivia, like a
+ * comment: it can be between any two tokens and makes no node. No condition is evaluated, no
+ * macro is expanded (a use stays an identifier), no file is included, and a conditional that
+ * is not matched is no error. A directive may be indented.
+ */
+export interface PreserveDirectivesOptions {
+    /**
+     * Whether to parse the branch that a `#if`, `#ifdef`, `#ifndef`, `#elif` or `#else` opens.
+     * By default every branch is parsed, so several branches of one `#if` can be, also ones that
+     * do not compile together. The lines of a branch that is not parsed are in
+     * `SourceFile.inactiveCodeRanges`. Called once per directive, in the order of the text, and
+     * not for a directive inside a branch that is not parsed.
+     *
+     * The body of an `#if 0` (or `#elif 0`) is never read, as it need not be code, so this is
+     * not asked about one.
+     *
+     * Must not parse another file: the parser is not reentrant.
+     */
+    includeBranch?(directive: PreservedDirective): boolean;
+}
+
+/** A directive of a file that was parsed with its directives preserved. */
+export interface PreservedDirective extends ReadonlyTextRange {
+    /**
+     * The range is that of the logical line, from the `#` to the end of its text: lines
+     * continued with a backslash and a comment that ends the line are part of it. A block comment
+     * that starts on the line and goes on after it is not, unless more of the directive follows.
+     */
+    readonly pos: number;
+    readonly end: number;
+    /** The word after the `#`. */
+    readonly name: string;
+    /** The text after the name. */
+    readonly argument: ReadonlyTextRange;
+}
+
+/**
  * Subset of properties from SourceFile that are used in multiple utility functions
  */
 export interface SourceFileLike {
@@ -3322,6 +3365,13 @@ export interface SourceFile extends Declaration, LocalsContainer, HasHeritageCon
      * Array of text ranges that are inactive due to directives
      */
     inactiveCodeRanges?: readonly TextRange[];
+
+    /**
+     * Every directive of the file, in order, also those in branches that were not parsed (but
+     * not those in the body of an `#if 0`, which is not read at all). Set only by a parse that
+     * preserves directives (see CreateSourceFileOptions.preserveDirectives).
+     */
+    preservedDirectives?: readonly PreservedDirective[];
 
     /** Macros that were parsed in this source file (and any includes) */
     parsedMacros?: ReadonlyMap<string, string>;

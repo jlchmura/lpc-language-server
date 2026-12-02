@@ -116,6 +116,23 @@ export interface Scanner {
     getDefineBodyStart(): number;
     /** The next token scanned counts as the first one on its line. @internal */
     setPrecedingLineBreak(): void;
+    /**
+     * Whether directives are preserved (see CreateSourceFileOptions.preserveDirectives): `scan()`
+     * then reads the whole logical line of a directive as one SyntaxKind.DirectiveTrivia token,
+     * whose value is the word after the `#`, and acts on none. The `#` may be indented.
+     * @internal
+     */
+    setPreserveDirectives(preserve: boolean): void;
+    /** Where the text after the name of the directive last read as SyntaxKind.DirectiveTrivia starts. @internal */
+    getDirectiveArgumentStart(): number;
+    /**
+     * Skips the lines of an `#if 0` when directives are preserved, the scanner being at the start
+     * of the first one. Nothing in them is read as a token, as they need not be code. The scanner
+     * is left at the start of the line of the `#elif`, `#else` or `#endif` that ends the branch
+     * (one that belongs to a conditional nested in it does not), or at the end of the text.
+     * @internal
+     */
+    skipDisabledBranch(): void;
 
     switchStream(newFileName: string, newText: string, start: number, length: number, revertOnEOF?: boolean, onRelease?: ()=>boolean): RestoreStateFn;
 
@@ -190,6 +207,12 @@ export const textToDirectiveObj: MapLike<DirectiveSyntaxKind> = {
 }
 
 const textToDirective = new Map(Object.entries(textToDirectiveObj));
+
+/**
+ * The directives whose line the preprocessor reads as tokens: a string or a comment in it is
+ * one. The text of any other directive is kept as it is (see scanDirectiveLineEnd).
+ */
+const preprocessedDirectives: ReadonlySet<string> = new Set(["define", "undef", "include", "if", "ifdef", "ifndef", "elif", "else", "endif"]);
 
 /** @internal */
 export const textToKeywordObj: MapLike<KeywordSyntaxKind> = {
@@ -1160,6 +1183,9 @@ export function createScanner(
     var defineBodyStart = 0;
     /** Flags the next `scan()` starts with (see setPrecedingLineBreak). */
     var pendingTokenFlags = TokenFlags.None;
+    /** See setPreserveDirectives. */
+    var preserveDirectives = false;
+    var directiveArgumentStart = 0;
     /** The text last tested for a carriage return, and the result (see skipInactiveLines). */
     var crCheckedText: string | undefined;
     var crCheckedResult = false;
@@ -1212,6 +1238,9 @@ export function createScanner(
         scanRestOfDefineLine,
         getDefineBodyStart: () => defineBodyStart,
         setPrecedingLineBreak: () => { pendingTokenFlags = TokenFlags.PrecedingLineBreak; },
+        setPreserveDirectives: preserve => { preserveDirectives = preserve; },
+        getDirectiveArgumentStart: () => directiveArgumentStart,
+        skipDisabledBranch,
 
         switchStream,
 
@@ -2314,6 +2343,161 @@ export function createScanner(
         }
     }
 
+    /**
+     * Reads the directive at the current position as one token: its logical line, from the `#`
+     * to the end of the line's text. The token value is the word after the `#`. Returns false,
+     * with nothing read, if the `#` starts no directive: it is not the first thing on its line,
+     * or no word follows it.
+     */
+    function scanPreservedDirective(): boolean {
+        for (let p = pos - 1; p >= 0; p--) {
+            const ch = charCodeUnchecked(p);
+            if (isLineBreak(ch)) break;
+            if (ch !== CharacterCodes.space && ch !== CharacterCodes.tab && ch !== CharacterCodes.formFeed) return false;
+        }
+        const nameStart = skipBlanks(pos + 1);
+        const nameEnd = scanDirectiveWord(nameStart);
+        if (nameEnd === nameStart) return false;
+
+        tokenValue = text.substring(nameStart, nameEnd);
+        directiveArgumentStart = nameEnd;
+        pos = scanDirectiveLineEnd(nameEnd, tokenValue);
+        return true;
+    }
+
+    function skipBlanks(p: number): number {
+        while (p < end && (charCodeUnchecked(p) === CharacterCodes.space || charCodeUnchecked(p) === CharacterCodes.tab)) p++;
+        return p;
+    }
+
+    /** The end of the word at a position, which is the position itself if no word starts there. */
+    function scanDirectiveWord(p: number): number {
+        if (p < end && (isASCIILetter(charCodeUnchecked(p)) || charCodeUnchecked(p) === CharacterCodes._)) {
+            p++;
+            while (p < end && isWordCharacter(charCodeUnchecked(p))) p++;
+        }
+        return p;
+    }
+
+    /** The position after the line break at a position, or -1 if there is none. */
+    function lineBreakEnd(p: number): number {
+        const ch = charCodeUnchecked(p);
+        if (ch === CharacterCodes.lineFeed) return p + 1;
+        if (ch === CharacterCodes.carriageReturn) return p + 1 < end && charCodeUnchecked(p + 1) === CharacterCodes.lineFeed ? p + 2 : p + 1;
+        return -1;
+    }
+
+    function lineEnd(p: number): number {
+        while (p < end && charCodeUnchecked(p) !== CharacterCodes.lineFeed && charCodeUnchecked(p) !== CharacterCodes.carriageReturn) p++;
+        return p;
+    }
+
+    /**
+     * Where the directive whose name ends at `p` ends: at the end of its line, with the lines
+     * continued by a backslash, less the white space at its end.
+     *
+     * In the directives the preprocessor reads itself, a quote or a slash inside of a string
+     * is text, and a comment that ends the line is part of the directive. A block comment that
+     * goes on in further lines is not, unless more of the directive follows it: the comment is
+     * then left to be a comment of its own. The text of any other directive (`#pragma`, `#echo`)
+     * goes as it is.
+     */
+    function scanDirectiveLineEnd(p: number, name: string): number {
+        const start = p;
+        const isRaw = !preprocessedDirectives.has(name);
+        while (p < end) {
+            const ch = charCodeUnchecked(p);
+            if (ch === CharacterCodes.lineFeed || ch === CharacterCodes.carriageReturn) break;
+            if (ch === CharacterCodes.backslash) {
+                const continued = p + 1 < end ? lineBreakEnd(p + 1) : -1;
+                p = continued < 0 ? p + 1 : continued;
+                continue;
+            }
+            if (!isRaw) {
+                if (ch === CharacterCodes.doubleQuote) {
+                    p = scanDirectiveString(p);
+                    continue;
+                }
+                if (ch === CharacterCodes.slash && charCodeUnchecked(p + 1) === CharacterCodes.slash) {
+                    p = lineEnd(p);
+                    break;
+                }
+                if (ch === CharacterCodes.slash && charCodeUnchecked(p + 1) === CharacterCodes.asterisk) {
+                    const close = text.indexOf("*/", p + 2);
+                    if (close < 0 || close + 2 > end) {
+                        p = lineEnd(p);
+                        break;
+                    }
+                    if (lineEnd(p) < close && skipBlanks(close + 2) === lineEnd(close + 2)) {
+                        break;
+                    }
+                    p = close + 2;
+                    continue;
+                }
+            }
+            p++;
+        }
+        // (also the line break of a last line that ends in a backslash, with nothing after it)
+        while (p > start && (isWhiteSpaceSingleLine(charCodeUnchecked(p - 1)) || isLineBreak(charCodeUnchecked(p - 1)))) p--;
+        return p;
+    }
+
+    /**
+     * The position after the string that starts at `p` on a directive's line. One that is not
+     * closed on its line ends with the line, as it does to both drivers. Old code has
+     * definitions of a string with a line break in it, though: if the next line has one quote
+     * and no more, the string is taken to end there, and the directive with that line.
+     */
+    function scanDirectiveString(p: number): number {
+        for (let i = p + 1; i < end; i++) {
+            const ch = charCodeUnchecked(i);
+            if (ch === CharacterCodes.backslash) {
+                // an escaped character, or a line that is continued inside the string
+                i = charCodeUnchecked(i + 1) === CharacterCodes.carriageReturn && charCodeUnchecked(i + 2) === CharacterCodes.lineFeed ? i + 2 : i + 1;
+            }
+            else if (ch === CharacterCodes.doubleQuote) {
+                return i + 1;
+            }
+            else if (ch === CharacterCodes.lineFeed || ch === CharacterCodes.carriageReturn) {
+                const nextLine = lineBreakEnd(i);
+                const nextLineEnd = lineEnd(nextLine);
+                const close = text.indexOf('"', nextLine);
+                if (close >= 0 && close < nextLineEnd) {
+                    const second = text.indexOf('"', close + 1);
+                    if (second < 0 || second >= nextLineEnd) return close + 1;
+                }
+                break;
+            }
+        }
+        return p + 1;
+    }
+
+    function skipDisabledBranch(): void {
+        let depth = 0;
+        while (pos < end) {
+            const hash = skipBlanks(pos);
+            if (charCodeUnchecked(hash) === CharacterCodes.hash) {
+                const nameStart = skipBlanks(hash + 1);
+                switch (text.substring(nameStart, scanDirectiveWord(nameStart))) {
+                    case "if":
+                    case "ifdef":
+                    case "ifndef":
+                        depth++;
+                        break;
+                    case "elif":
+                    case "else":
+                        if (depth === 0) return;
+                        break;
+                    case "endif":
+                        if (depth === 0) return;
+                        depth--;
+                        break;
+                }
+            }
+            skipToNextLine();
+        }
+    }
+
     function scanRestOfDefineLine(): number {
         let p = pos;
         let lastEnd = pos;
@@ -3079,7 +3263,13 @@ export function createScanner(
                         return token = SyntaxKind.LambdaToken;
                     }
 
-                    if (pos === 0 || isLineBreak(charCodeUnchecked(pos - 1))) {
+                    if (preserveDirectives) {
+                        // every directive is kept as it is, and none is acted on
+                        if (scanPreservedDirective()) {
+                            return token = SyntaxKind.DirectiveTrivia;
+                        }
+                    }
+                    else if (pos === 0 || isLineBreak(charCodeUnchecked(pos - 1))) {
                         pos++;
                         // could be a directive
                         token = scanDirective(charCodeUnchecked(pos), languageVersion);
