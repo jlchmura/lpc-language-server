@@ -1,5 +1,28 @@
 # LPC Language Services Changelog
 
+## 1.1.61
+
+- New: report the `sscanf`, `sprintf` and `printf` formats your driver fails on at runtime, when the format is a constant - #492
+- New: find all references, rename and go to implementation follow a function through its inherit chain, to the definitions it overrides and its other overrides - #497
+- New: a statement with no semicolon is an error, as in both drivers - #502
+- New: LDMud - report a prototype that comes after the function's definition - #494
+- New: LDMud - warn when an override drops the `varargs` of the function it redefines - #499
+- New: a `preserveDirectives` parser option for tools such as a formatter: directives are kept instead of acted on, and the file's tokens are listed - #500
+- Fix: the key and value variables of a `foreach` over a mapping take their types by position; they could come out swapped, and a key variable alone got the wrong type - #503
+- Fix: a declared `foreach` variable over an untyped `mapping` keeps its declared type instead of becoming `mixed` - #503
+- Fix: `this` can name any parameter, and counts as an argument when it is the first; `new` can too in LDMud (FluffOS reserves it) - #503
+- Fix: a crash on a macro with a parameter named after a keyword (`#define F(int, wis)`) - #495
+- Fix: a crash on a list of variables with no type (`*a, b;`) - #500
+- Fix: the server gave no hovers or diagnostics when installed from npm, or when a file included one under `node_modules` - #491
+- Fix: a cast before the target of an assignment (`(class foo)x[a]->y = 0`) - #500
+- Fix: a variable declared in an expression (`if (int i = g())`) has its declared type, which in LDMud can be a union in angle brackets - #500
+- Fix: any name in a list of variables can have more than one `*` (`string a, **b;`) - #500
+- Fix: `undefined` can be used as a name - #500
+- Fix: a `//` comment ending in a backslash continues onto the next line on a directive's line, and anywhere in LDMud - #502
+- Fix: FluffOS - a comment between the `#` and the name of a directive (`# /* c */ define X 1`) - #502
+- Fix: LDMud - a repeated `static` is accepted - #499
+- Fix: npm audit vulnerabilities in the dependencies - #493
+
 ## 1.1.60
 
 - New: a `"driver"` type-checking mode (`typeChecking` in `lpc-config.json`) that reports only the type errors your driver's compiler would, and `defaultPragmas` to mirror FluffOS's `DEFAULT_PRAGMAS` or an LDMud auto-include - #441
