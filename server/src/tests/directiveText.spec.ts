@@ -226,3 +226,38 @@ describe.each(variants)("a comment whose two first characters are on two lines (
         expect(lastInitializer(compiled(text, variant))).toBe("10 / 5");
     });
 });
+
+describe.each(variants)("a block comment that a directive's line ends in, and that goes on in further lines (%s)", (_, variant) => {
+    const tokens = (file: lpc.SourceFile) => file.preservedTokens!.map(t => `${lpc.Debug.formatSyntaxKind(t.kind)} ${JSON.stringify(file.text.substring(t.pos, t.end))}`);
+
+    it("is not part of an #if 0, nor of the lines that this skips", () => {
+        const file = preserved("#if 0 /* opened on this line,\nclosed here */\nthis isn't code\n#endif\nint x;\n", variant);
+        expect(errors(file)).toEqual([]);
+        expect(tokens(file).slice(0, 4)).toEqual([
+            'DirectiveTrivia "#if 0"',
+            'MultiLineCommentTrivia "/* opened on this line,\\nclosed here */"',
+            'SkippedBranchTrivia "this isn\'t code\\n"',
+            'DirectiveTrivia "#endif"',
+        ]);
+        expect(statements(file)).toEqual(["int x;"]);
+    });
+
+    it("is not part of a branch that is not parsed", () => {
+        const file = parse("#ifdef A /* opened on this line,\nclosed here */\nint a;\n#endif\nint x;\n", variant, /*preserve*/ true);
+        const excluded = lpc.createSourceFile("/test.c", file.text, { languageVersion: lpc.ScriptTarget.LPC, jsDocParsingMode: lpc.JSDocParsingMode.ParseNone, preserveDirectives: { includeBranch: () => false } }, /*setParentNodes*/ true, lpc.ScriptKind.LPC, variant);
+        expect(errors(excluded)).toEqual([]);
+        expect(tokens(excluded).slice(0, 4)).toEqual([
+            'DirectiveTrivia "#ifdef A"',
+            'MultiLineCommentTrivia "/* opened on this line,\\nclosed here */"',
+            'SkippedBranchTrivia "int a;\\n"',
+            'DirectiveTrivia "#endif"',
+        ]);
+        expect(statements(file)).toEqual(["int a;", "int x;"]);
+    });
+
+    it("leaves the lines after it to be compiled, when directives are acted on", () => {
+        const file = compiled("#if 1 /* opened on this line,\nclosed here */\nint a;\n#endif\n#if 0 /* opened,\nclosed */\nthis isn't code\n#endif\nint x;\n", variant);
+        expect(errors(file)).toEqual([]);
+        expect(names(file)).toEqual(["a", "x"]);
+    });
+});
