@@ -6318,7 +6318,17 @@ export namespace LpcParser {
                 return undefined;
             }       
                         
-            const expression = parseSimpleUnaryExpression();
+            const operandPos = getPositionState();
+            let expression = parseSimpleUnaryExpression();
+            // The target of an assignment cannot be cast: `(int)x = y` casts the assignment. Both
+            // grammars have `cast expr0` next to `lvalue L_ASSIGN expr0`, and with an assignment
+            // operator ahead the operand can only be that lvalue. The assignment's right side is a
+            // whole expression. As for `!x = y` (see parsePrefixUnaryExpression), the assignment is
+            // put in a parenthesized expression, for parentheses that are not written.
+            if (isLeftHandSideExpression(expression) && isAssignmentOperator(reScanGreaterToken())) {
+                const assignment = makeBinaryExpression(expression, parseTokenNode<BinaryOperatorToken>(), parseAssignmentExpressionOrHigher(/*allowReturnTypeInArrowFunction*/ false), operandPos);
+                expression = finishNode(factoryCreateParenthesizedExpression(assignment), operandPos);
+            }
             return finishNode(factory.createTypeAssertion(type, expression), pos);            
         }
 
