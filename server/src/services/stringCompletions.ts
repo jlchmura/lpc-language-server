@@ -196,6 +196,15 @@ function getStringLiteralCompletionEntries(sourceFile: SourceFile, node: StringL
                 // }
                 // let a: A;
                 // a['/*completion position*/']
+                // A mapping offers the string keys it is known to hold.
+                const mappingKeys = typeChecker.getMappingKeyCompletions(expression, /*inBrackets*/ true);
+                if (mappingKeys.length) {
+                    return {
+                        kind: StringLiteralCompletionKind.Properties,
+                        symbols: mapDefined(mappingKeys, k => typeof k.key === "string" ? k.symbol : undefined),
+                        hasIndexSignature: true,
+                    };
+                }
                 return stringLiteralCompletionsFromProperties(typeChecker.getTypeAtLocation(expression));
             }
             return undefined;

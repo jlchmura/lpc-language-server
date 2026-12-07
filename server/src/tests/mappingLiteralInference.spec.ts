@@ -259,6 +259,51 @@ describe("completions after a FluffOS mapping's `.`", () => {
         expect(completions(`void f() {\n    mapping m = ([ "hp": 10 ]);\n    m.|\n}`, "strict", lpc.LanguageVariant.LDMud).names).not.toContain("hp");
     });
 
+    it("types a key as a read of it at the cursor would be", () => {
+        const head = `void g(mapping x) {}\nvoid f() {\n    mapping m = ([ "one": 1 ]);\n    m["three"] = "s";\n`;
+        const here = completions(head + `    m.|\n}`);
+        expect(here.names).toEqual(["one", "three"]);
+        expect(here.detail("one")).toContain("int one");
+        expect(here.detail("three")).toContain("string three");
+        // Once the mapping escapes, the literal's types are no longer trusted.
+        expect(completions(head + `    g(m);\n    m.|\n}`).detail("one")).toContain("mixed one");
+    });
+
+    describe("inside brackets", () => {
+        const head = `void f() {\n    mapping m = ([ "one": 1, "hit-points": 3, 7: "x" ]);\n    m["three"] = "s";\n`;
+
+        it("offers every key quoted, or as an int, after `m[`", () => {
+            const { names, info, detail } = completions(head + `    mixed x = m[|];\n}`);
+            expect(names).toEqual(expect.arrayContaining([`"one"`, `"hit-points"`, `"three"`, "7"]));
+            const one = info!.entries.find(e => e.name === `"one"`)!;
+            expect(one.insertText).toBe(`"one"`);
+            expect(one.filterText).toBe("one");
+            expect(detail(`"three"`)).toContain("string three");
+        });
+
+        it("replaces a name typed after `m[` with the quoted key", () => {
+            const { info } = completions(head + `    mixed x = m[th|];\n}`);
+            const three = info!.entries.find(e => e.name === `"three"`)!;
+            expect(three.replacementSpan).toBeDefined();
+        });
+
+        it("offers the string keys inside `m[\"`", () => {
+            const { names, detail } = completions(head + `    mixed x = m["|"];\n}`);
+            expect(names).toEqual(["hit-points", "one", "three"]);
+            expect(detail("one")).toContain("int one");
+        });
+
+        it("offers them under LDMud, which has bracket access", () => {
+            const src = `void f() {\n    mapping m = ([ "one": 1 ]);\n    mixed x = m["|"];\n}`;
+            expect(completions(src, "strict", lpc.LanguageVariant.LDMud).names).toEqual(["one"]);
+        });
+
+        it("offers nothing extra for an array", () => {
+            const { names } = completions(`void f() {\n    int *a = ({ 1 });\n    mixed x = a[|];\n}`);
+            expect(names.some(n => n.startsWith(`"`))).toBe(false);
+        });
+    });
+
     it("leaves a class's members as they were", () => {
         expect(completions(`class Foo { int a; string b; }\nvoid f() {\n    class Foo c = new(class Foo);\n    c.|\n}`).names).toEqual(["a", "b"]);
     });

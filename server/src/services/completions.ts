@@ -3,6 +3,9 @@ import { StringCompletions } from "./_namespaces/lpc.Completions.js";
 import {
     IncludeDirective,
     isKeywordInLanguageVariant,
+    MappingKeyCompletion,
+    isElementAccessExpression,
+    escapeString,
     BinaryExpression,
     BindingElement,
     BindingPattern,
@@ -639,7 +642,9 @@ export function getCompletionsAtPosition(
 
     switch (completionData.kind) {
         case CompletionDataKind.Data:
-            const response = completionInfoFromData(sourceFile, host, program, compilerOptions, log, completionData, preferences, formatContext, position, includeSymbol);
+            const response = addMappingBracketKeyCompletions(
+                completionInfoFromData(sourceFile, host, program, compilerOptions, log, completionData, preferences, formatContext, position, includeSymbol),
+                sourceFile, position, previousToken, checker);
             if (response?.isIncomplete) {
                 incompleteCompletionsCache?.set(response);
             }
@@ -2706,6 +2711,54 @@ export interface CompletionEntryIdentifier {
 }
 
 /** @internal */
+/**
+ * A mapping's keys inside `m[`, before any quote: `m[|]`, or `m[na|]` while a name is typed.
+ * Inside a string (`m["|"]`) they come from the string literal completions instead.
+ */
+function getMappingBracketKeys(sourceFile: SourceFile, position: number, previousToken: Node | undefined, checker: TypeChecker): { keys: readonly MappingKeyCompletion[], replacementSpan?: TextSpan } | undefined {
+    if (!previousToken) return undefined;
+    const access = previousToken.parent;
+    if (!access || !isElementAccessExpression(access)) return undefined;
+    let replacementSpan: TextSpan | undefined;
+    if (previousToken.kind === SyntaxKind.OpenBracketToken) {
+        if (access.argumentExpression && !nodeIsMissing(access.argumentExpression) && access.argumentExpression.getStart(sourceFile) < position) return undefined;
+    }
+    else if (isIdentifier(previousToken) && access.argumentExpression === previousToken && position <= previousToken.end) {
+        replacementSpan = createTextSpanFromNode(previousToken, sourceFile);
+    }
+    else {
+        return undefined;
+    }
+    const keys = checker.getMappingKeyCompletions(access.expression, /*inBrackets*/ true);
+    return keys.length ? { keys, replacementSpan } : undefined;
+}
+
+/** How a key is written between brackets: a quoted string, or an int. */
+function mappingKeyCompletionName(key: string | number): string {
+    return typeof key === "number" ? String(key) : `"${escapeString(key, CharacterCodes.doubleQuote)}"`;
+}
+
+function addMappingBracketKeyCompletions(info: CompletionInfo | undefined, sourceFile: SourceFile, position: number, previousToken: Node | undefined, checker: TypeChecker): CompletionInfo | undefined {
+    const found = getMappingBracketKeys(sourceFile, position, previousToken, checker);
+    if (!found) return info;
+    const entries: CompletionEntry[] = found.keys.map(({ key }) => ({
+        name: mappingKeyCompletionName(key),
+        kind: typeof key === "number" ? ScriptElementKind.unknown : ScriptElementKind.string,
+        kindModifiers: ScriptElementKindModifier.none,
+        sortText: SortText.LocalDeclarationPriority,
+        insertText: mappingKeyCompletionName(key),
+        filterText: String(key),
+        replacementSpan: found.replacementSpan,
+    }));
+    return {
+        isGlobalCompletion: info?.isGlobalCompletion ?? false,
+        isMemberCompletion: info?.isMemberCompletion ?? false,
+        isNewIdentifierLocation: true,
+        ...info,
+        entries: [...entries, ...(info?.entries ?? emptyArray)],
+    };
+}
+
 export function getCompletionEntryDetails(
     program: Program,
     log: Log,
@@ -2724,6 +2777,11 @@ export function getCompletionEntryDetails(
     const { previousToken, contextToken } = getRelevantTokens(position, sourceFile);
     if (isInString(sourceFile, position, previousToken)) {
         return StringCompletions.getStringLiteralCompletionDetails(name, sourceFile, position, previousToken, program, host, cancellationToken, preferences);
+    }
+
+    const bracketKey = find(getMappingBracketKeys(sourceFile, position, previousToken, typeChecker)?.keys ?? emptyArray, k => mappingKeyCompletionName(k.key) === name);
+    if (bracketKey) {
+        return createCompletionDetailsForSymbol(bracketKey.symbol, name, typeChecker, sourceFile, previousToken!, cancellationToken);
     }
 
     if (name === "$1") {
@@ -3487,10 +3545,10 @@ function getCompletionData(
             sourceFile.languageVariant === LanguageVariant.FluffOS && !isTypeLocation && isExpression(node) &&
             (contextToken?.kind === SyntaxKind.DotToken || contextToken?.kind === SyntaxKind.QuestionDotToken)
         ) {
-            const keys = typeChecker.getMappingKeyCompletions(node);
+            const keys = typeChecker.getMappingKeyCompletions(node, /*inBrackets*/ false);
             if (keys.length) {
                 isNewIdentifierLocation = true;
-                symbols.push(...keys);
+                symbols.push(...keys.map(k => k.symbol));
             }
         }
     }
