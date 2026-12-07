@@ -702,6 +702,7 @@ export function start(connection: Connection, platform: string, args: string[]) 
                         detail: typeConverters.CompletionKind.getDetails(entry),                                        
                         sortText: entry.sortText,
                         insertText: entry.insertText,
+                        filterText: entry.filterText,
                         insertTextFormat: entry.isSnippet ? vscode.InsertTextFormat.Snippet : vscode.InsertTextFormat.PlainText,                        
                     };
 

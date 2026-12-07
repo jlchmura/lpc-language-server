@@ -62,9 +62,15 @@ describe("a mapping type's value", () => {
             .toBe("function ([ string: int ]) g()");
     });
 
-    it("leaves a literal-inferred mapping alone", () => {
-        // Its value type is a guess from the initial contents, so `m["b"] = "x"` must stay legal.
+    it("reads a literal-inferred mapping's listed key as the literal built it", () => {
+        // A literal's shape is a fact about one value, not a declaration: writes are not checked
+        // against it (see mappingLiteralInference.spec.ts), so `m["b"] = "x"` stays legal.
         expect(hoverOf(`void f() { mapping m = ([ "a": 1 ]); mixed v = m["a"]; v; }\n`, "v; }"))
+            .toBe("(local var) int v");
+    });
+
+    it("leaves a key a literal does not list as mixed", () => {
+        expect(hoverOf(`void f() { mapping m = ([ "a": 1 ]); mixed v = m["b"]; v; }\n`, "v; }"))
             .toBe("(local var) mixed v");
     });
 

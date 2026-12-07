@@ -49,6 +49,32 @@ describe("a mapping shape", () => {
         expect(hoverOf(shape(`void f() { mixed v = m.name; v; }\n`), "v; }")).toBe("(local var) string v");
     });
 
+    it("keeps its shape when initialized with a mapping literal", () => {
+        // Strict mode narrows a declaration to its initializer, and a literal's type reads as
+        // `mixed` on purpose; narrowing to it dropped the shape and every key went unchecked.
+        const src = `void f() {\n    /** @type {([ "one": int, "two": int ])} */\n    mapping m = ([ "one": 1, "two": 2 ]);\n    mixed v = m.one; v; }\n`;
+        expect(hoverOf(src, "m.one")).toBe(`(local var) ([ "one": int, "two": int ]) m`);
+        expect(hoverOf(src, "v; }")).toBe("(local var) int v");
+    });
+
+    it("checks a listed key read through every FluffOS access form after a literal initializer", () => {
+        const src = `void f() {\n    /** @type {([ "one": int ])} */\n    mapping m = ([ "one": 1 ]);\n` +
+            `    string a = m.one;\n    string b = m?.one;\n    string c = m?.["one"];\n    string d = m.?["one"];\n    string e = m["one"];\n    string f = m.unlisted;\n}\n`;
+        expect(diagnosticsOf(src)).toEqual(Array(5).fill("Type 'int' is not assignable to type 'string'."));
+    });
+
+    it("keeps a declared value type when initialized with a mapping literal", () => {
+        const src = `void f() {\n    /** @type {([ string: int ])} */\n    mapping m = ([ "one": 1 ]);\n    string a = m.one;\n}\n`;
+        expect(diagnosticsOf(src)).toEqual(["Type 'int' is not assignable to type 'string'."]);
+    });
+
+    it("types a bare mapping's reads from its literal initializer, and leaves its writes free", () => {
+        // The literal's shape is inferred (see mappingLiteralInference.spec.ts); a declared
+        // shape is not involved, and storing a new type under a key is ordinary LPC.
+        const src = `void f() {\n    mapping m = ([ "one": 1 ]);\n    string a = m.one;\n    m.two = "x";\n    m.one = "y";\n}\n`;
+        expect(diagnosticsOf(src)).toEqual(["Type 'int' is not assignable to type 'string'."]);
+    });
+
     it("gives a computed key the union of the listed values", () => {
         expect(hoverOf(shape(`void f() { string k = "name"; mixed v = m[k]; v; }\n`), "v; }"))
             .toBe("(local var) string | int v");
@@ -120,8 +146,8 @@ describe("a mapping shape", () => {
     it("still rejects a mismatched key or value", () => {
         const src = `/**\n * @type {([ "hp": int ])}\n */\nmapping m;\nvoid f() { m = ([ "hp": "x" ]); m = ([ 1: 2 ]); }\n`;
         expect(diagnosticsOf(src)).toEqual([
-            "Type '([ string: string ])' is not assignable to type '([ \"hp\": int ])'.   Type 'string' is not assignable to type 'int'.",
-            "Type '([ int: int ])' is not assignable to type '([ \"hp\": int ])'.   Type 'int' is not assignable to type 'string'.",
+            "Type '([ \"hp\": string ])' is not assignable to type '([ \"hp\": int ])'.   Type 'string' is not assignable to type 'int'.",
+            "Type '([ 1: int ])' is not assignable to type '([ \"hp\": int ])'.   Type 'int' is not assignable to type 'string'.",
         ]);
     });
 

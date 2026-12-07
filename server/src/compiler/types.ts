@@ -85,6 +85,13 @@ export interface EmitNode {
 
 
 
+/** @internal */
+export interface MappingKeyCompletion {
+    /** The key as written in a literal: a string, or an int. */
+    readonly key: string | number;
+    readonly symbol: Symbol;
+}
+
 export interface TypeChecker {    
     getTypeOfSymbol(symbol: Symbol): Type;
     createSymbol(flags: SymbolFlags, name: string, checkFlags?: CheckFlags): TransientSymbol;
@@ -164,6 +171,12 @@ export interface TypeChecker {
 
     /** @internal */
     getTypeOfPropertyAccessExpr(node: PropertyAccessExpression): Type;
+    /**
+     * @internal
+     * Keys to offer for the mapping `node`, after `node.` (FluffOS) or inside `node[`, each with
+     * a property symbol typed as a read of the key at `node` would be.
+     */
+    getMappingKeyCompletions(node: Expression, inBrackets: boolean): readonly MappingKeyCompletion[];
 
     /** @internal */ isDeclarationVisible(node: Declaration /*| AnyImportSyntax*/): boolean;
     /**

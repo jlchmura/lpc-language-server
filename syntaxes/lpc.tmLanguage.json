@@ -718,8 +718,8 @@
         "operators": {
             "patterns": [
                 {
-                    "comment": "FluffOS optional chaining operator (m?.key, m?.[idx]). Negative lookahead keeps a ternary's float branch ('cond ? .5 : x') scoping as '?' then a numeric literal, matching the scanner.",
-                    "match": "\\?\\.(?![0-9])",
+                    "comment": "FluffOS optional chaining operators (m?.key, m?.[idx], m.?[idx]). As in the scanner, '?.' must be followed by a name or '[', so a ternary's float branch ('cond ? .5 : x') scopes as '?' then a numeric literal.",
+                    "match": "\\?\\.(?=[A-Za-z_\\[])|\\.\\?(?=\\[)",
                     "name": "keyword.operator.access.optional.lpc"
                 },
                 {

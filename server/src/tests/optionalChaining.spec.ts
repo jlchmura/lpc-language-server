@@ -4,7 +4,7 @@ import { createTestLanguageService, createTestProgram } from "./harness.js";
 /**
  * Tests for two FluffOS access features:
  *   - Mapping dot-access:  `m.key`  as sugar for  `m["key"]`.
- *   - Optional chaining:   `m?.key` / `m?.[idx]`, mapping-only, short-circuiting
+ *   - Optional chaining:   `m?.key` / `m?.[idx]` / `m.?[idx]`, mapping-only, short-circuiting
  *     to undefined instead of erroring when the base isn't a mapping.
  *
  * Covers scanning/parsing (AST shape + the OptionalChain node flag), type
@@ -78,9 +78,32 @@ describe("Mapping dot-access & optional chaining", () => {
             expect(collect(sf, lpc.SyntaxKind.PropertyAccessExpression).length).toBe(0);
         });
 
-        it("rejects the dropped `.?[idx]` spelling as a syntax error", () => {
-            const sf = parse('void f() { mapping m = ([]); mixed r = m.?["k"]; }');
+        it("parses the `m.?[idx]` spelling as an optional element access, as FluffOS does", () => {
+            // lexer.l L_DOT_OPTIONAL: `m.?[idx]` and `m?.[idx]` reduce through the same rule.
+            const sf = parse('void f() { mapping m = ([]); mixed r = m.?["k"]; mixed s = m.?[0].?["k"]; }');
+            expect(sf.parseDiagnostics.length).toBe(0);
+            const access = collect<lpc.ElementAccessExpression>(sf, lpc.SyntaxKind.ElementAccessExpression);
+            expect(access.length).toBe(3);
+            expect(access.every(isOptionalChain)).toBe(true);
+        });
+
+        it("rejects `.?` before anything but `[`, as FluffOS's grammar does", () => {
+            const sf = parse("void f() { mapping m = ([]); mixed r = m.?key; }");
             expect(sf.parseDiagnostics.length).toBeGreaterThan(0);
+        });
+
+        it("rejects `?.` with a space after it, which FluffOS lexes as `?` then `.`", () => {
+            // lexer.l: "?."/[A-Za-z_\[] -- the optional dot needs a name or `[` right after it.
+            // The token is kept (a half-typed `m?.` still completes the mapping's keys), with the
+            // error said plainly.
+            const sf = parse("void f() { mapping m = ([]); mixed r = m ?. key; }");
+            expect(sf.parseDiagnostics.map(d => d.messageText)).toEqual(["'?.' must be followed directly by a key name or '['."]);
+            expect(collect(sf, lpc.SyntaxKind.PropertyAccessExpression).every(isOptionalChain)).toBe(true);
+        });
+
+        it("keeps `?.` adjacent to a name or bracket working with spaces before it", () => {
+            const sf = parse('void f() { mapping m = ([]); mixed r = m ?.key; mixed s = m ?.["k"]; }');
+            expect(sf.parseDiagnostics.length).toBe(0);
         });
     });
 
@@ -109,6 +132,13 @@ describe("Mapping dot-access & optional chaining", () => {
         it("infers `mixed` for optional member and index access", () => {
             expect(typeOfLastAccess("void f() { mapping m = ([]); mixed r = m?.key; }")).toBe("mixed");
             expect(typeOfLastAccess('void f() { mapping m = ([]); mixed r = m?.["k"]; }')).toBe("mixed");
+            expect(typeOfLastAccess('void f() { mapping m = ([]); mixed r = m.?["k"]; }')).toBe("mixed");
+        });
+
+        it("forbids writing through the `.?[idx]` spelling too", () => {
+            const { program, file } = checkSource('void f() { mapping m = ([]); m.?["k"] = 3; }');
+            const diags = [...file.parseDiagnostics, ...program.getSemanticDiagnostics(file)];
+            expect(diags.some(d => typeof d.messageText === "string" && /optional/i.test(d.messageText))).toBe(true);
         });
 
         it("produces no diagnostics for dot-access and optional chains on mappings", () => {
@@ -214,6 +244,11 @@ describe("Mapping dot-access & optional chaining", () => {
         it("flags `?.` as unsupported under LDMud", () => {
             const sf = parse("void f() { mapping m = ([]); mixed r = m?.key; }", lpc.LanguageVariant.LDMud);
             expect(sf.parseDiagnostics.some(d => typeof d.messageText === "string" && /not supported in LDMud/i.test(d.messageText))).toBe(true);
+        });
+
+        it("flags `.?` as unsupported under LDMud", () => {
+            const sf = parse('void f() { mapping m = ([]); mixed r = m.?["k"]; }', lpc.LanguageVariant.LDMud);
+            expect(sf.parseDiagnostics.some(d => typeof d.messageText === "string" && /'\.\?' is not supported in LDMud/i.test(d.messageText))).toBe(true);
         });
 
         it("does not silently accept mapping dot-access under LDMud", () => {
