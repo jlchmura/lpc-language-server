@@ -691,6 +691,11 @@ function isASCIILetter(ch: number): boolean {
     return ch >= CharacterCodes.A && ch <= CharacterCodes.Z || ch >= CharacterCodes.a && ch <= CharacterCodes.z;
 }
 
+/** A character that may directly follow FluffOS's "?." (lexer.l: `"?."/[A-Za-z_\[]`). */
+function isOptionalChainFollower(ch: number): boolean {
+    return isASCIILetter(ch) || ch === CharacterCodes._ || ch === CharacterCodes.openBracket;
+}
+
 // Section 6.1.4
 function isWordCharacter(ch: number): boolean {
     return isASCIILetter(ch) || isDigit(ch) || ch === CharacterCodes._;
@@ -3015,6 +3020,17 @@ export function createScanner(
                         }
                         return pos += 2, token = SyntaxKind.DotDotToken;
                     }
+                    if (charCodeUnchecked(pos + 1) === CharacterCodes.question && charCodeUnchecked(pos + 2) === CharacterCodes.openBracket) {
+                        // FluffOS optional index, second spelling: "m.?[idx]" means "m?.[idx]"
+                        // (lexer.l L_DOT_OPTIONAL; its only grammar production is followed by '[').
+                        // Scanned as the same QuestionDotToken so the parser builds one optional index.
+                        pos += 2;
+                        token = SyntaxKind.QuestionDotToken;
+                        if (languageVariant === LanguageVariant.LDMud) {
+                            error(Diagnostics.Operator_0_is_not_supported_in_LDMud, pos - 2, 2, ".?");
+                        }
+                        return token;
+                    }
                     pos++;
                     return token = SyntaxKind.DotToken;
                 case CharacterCodes.slash:
@@ -3268,10 +3284,12 @@ export function createScanner(
                     pos++;
                     return token = SyntaxKind.GreaterThanToken;
                 case CharacterCodes.question:
-                    if (charCodeUnchecked(pos + 1) === CharacterCodes.dot && !isDigit(charCodeUnchecked(pos + 2))) {
+                    if (charCodeUnchecked(pos + 1) === CharacterCodes.dot && isOptionalChainFollower(charCodeUnchecked(pos + 2))) {
                         // FluffOS optional chaining "?." (mapping member/bracket access,
-                        // e.g. m?.key, m?.[idx]). Not matched before a digit so a ternary's
-                        // float branch ("cond ? .5 : x") still lexes as '?' then ".5".
+                        // e.g. m?.key, m?.[idx]). As in FluffOS's lexer.l ("?."/[A-Za-z_\[]),
+                        // only matched right before a name or '[': a ternary's float branch
+                        // ("cond ? .5 : x") still lexes as '?' then ".5", and "m ?. key" is
+                        // '?' then '.', a syntax error as it is in the driver.
                         pos += 2;
                         token = SyntaxKind.QuestionDotToken;
                         if (languageVariant === LanguageVariant.LDMud) {

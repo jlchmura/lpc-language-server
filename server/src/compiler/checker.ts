@@ -5926,6 +5926,14 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
         return shaped;
     }
 
+    /** Whether a (non-literal) mapping type says what it holds: a shape, or a value type other than `mixed`. */
+    function declaresMappingContents(type: TypeReference): boolean {
+        if (getObjectFlags(type) & ObjectFlags.MappingLiteral) return false;
+        if ((type as MappingShapedType).mappingShape?.size) return true;
+        const valueType = getTypeArguments(type)[1];
+        return !!valueType && !isTypeAny(valueType);
+    }
+
     function getTypeFromMappingTypeNode(node: MappingTypeNode): Type {
         const links = getNodeLinks(node);
         if (!links.resolvedType) {
@@ -33940,6 +33948,14 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
                     // would widen the reference past its own declaration, so `int *r = sort_array(...)`
                     // would report `r` as `mixed*` from then on. Keep what the author declared.
                     if (declaresElementType && isArrayType(assignedType) && isTypeAny(assignedType.resolvedTypeArguments?.[0] ?? anyType)) {
+                        return declaredType;
+                    }
+                    // The same holds for a mapping whose declaration states what it holds: a shape
+                    // (`@type {([ "hp": int ])}`) or a value type. A mapping literal's type reads as
+                    // `mixed` on purpose (see getIndexedAccessTypeOrUndefined), so narrowing to the
+                    // initializer `([ "hp": 10 ])` threw the declaration away and `m.hp` / `m["hp"]`
+                    // went unchecked from the declaration on.
+                    if (isMappingType(declaredType) && getObjectFlags(assignedType) & ObjectFlags.MappingLiteral && declaresMappingContents(declaredType)) {
                         return declaredType;
                     }
                     if (isTypeAssignableTo(assignedType, declaredType)) return assignedType;
