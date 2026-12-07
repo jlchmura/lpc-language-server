@@ -142,6 +142,20 @@ describe("a shape inferred from a mapping literal", () => {
             expect(typeAt(src)).toBe("int");
         });
 
+        it("is not trusted once an efun hands the mapping to other code", () => {
+            expect(typeAt(`void f() { mapping m = ([ "hp": 10 ]); call_out("g", 0, m); mixed v = m.hp; v; }`)).toBe("mixed");
+        });
+
+        it("stays trusted through LDMud's inspecting efuns, and m_delete only when its result is unused", () => {
+            const ldmud = (body: string) => {
+                const src = `void f() { mapping m = ([ "hp": 10 ]); ${body} mixed v = m["hp"]; v; }`;
+                const { ls, abs } = createTestLanguageService({ "test.c": src }, { driverType: lpc.LanguageVariant.LDMud, diagnostics: true });
+                return hoverText(ls, abs("test.c"), src.lastIndexOf("v; }"), { collapse: true });
+            };
+            expect(ldmud(`int n = mappingp(m) + widthof(m); mixed *k = m_indices(m); m_delete(m, "sp");`)).toBe("(local var) int v");
+            expect(ldmud(`mapping n = m_delete(m, "sp");`)).toBe("(local var) mixed v");
+        });
+
         it("stays trusted for a key whose own value escaped", () => {
             // `g(m.hp)` hands out an int; only what is under `m.stats` can be changed through `s`.
             const src = g + `void f() { mapping m = ([ "hp": 10, "stats": ([ "str": 1 ]) ]); g(m.hp); mapping s = m.stats;\n`

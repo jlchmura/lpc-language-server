@@ -605,14 +605,24 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
 
     const unknownMappingKey = "*";
 
-    /** Efuns that only look at a mapping argument, so passing one to them lets nothing else reach it. */
+    /**
+     * Efuns that take a mapping and only look at it (or, `map_delete` / `m_delete`, only remove
+     * a key, which then reads 0), so passing one to them lets nothing else reach it. Any other
+     * call is an escape: `call_out`, `call_other`, `evaluate`, `filter` and `map` all hand the
+     * mapping or its values to code the checker does not follow.
+     */
     const mappingInspectingEfuns = new Set([
-        "sizeof", "keys", "undefinedp", "mapp", "nullp", "intp", "floatp", "stringp", "objectp", "arrayp", "pointerp",
-        "functionp", "classp", "bufferp", "typeof", "printf", "sprintf", "write", "copy", "map_delete", "member_array",
-        "json_encode", "save_variable", "sort_array", "implode", "explode", "strlen", "to_int", "to_float",
+        // both drivers
+        "sizeof", "typeof", "intp", "floatp", "stringp", "objectp", "pointerp", "printf", "sprintf", "write", "copy",
+        // FluffOS
+        "keys", "mapp", "undefinedp", "nullp", "arrayp", "functionp", "classp", "bufferp", "map_delete", "member_array", "save_variable",
+        // LDMud
+        "mappingp", "m_indices", "widthof", "deep_copy", "save_value", "m_delete",
     ]);
-    /** Efuns that hand out a mapping argument's values, which can then be changed from outside. */
-    const mappingValueSharingEfuns = new Set(["values"]);
+    /** Efuns that hand out a mapping argument's values, so what is nested in it can be changed from outside. */
+    const mappingValueSharingEfuns = new Set(["values", "m_values", "m_entry", "m_contains"]);
+    /** Inspecting efuns that return the mapping they were given: the result is the mapping itself. */
+    const mappingReturningEfuns = new Set(["m_delete"]);
 
     var mappingEscapeEventCache = new Map<number, Map<SymbolId, readonly MappingEscapeEvent[]>>();
 
@@ -6317,7 +6327,9 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
         }
         if ((isCallExpression(parent) || isNewExpression(parent)) && contains(parent.arguments, value)) {
             const efun = isCallExpression(parent) ? getCalledEfunName(parent) : undefined;
-            if (efun && mappingInspectingEfuns.has(efun)) return;
+            // `n = m_delete(m, k)` stores the mapping itself; only a discarded result is safe.
+            if (efun && mappingInspectingEfuns.has(efun) &&
+                (!mappingReturningEfuns.has(efun) || walkUpParenthesizedExpressions(parent.parent).kind === SyntaxKind.ExpressionStatement)) return;
             escape(value, efun && mappingValueSharingEfuns.has(efun) ? 1 : 0);
             return;
         }
