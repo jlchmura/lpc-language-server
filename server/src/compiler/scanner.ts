@@ -3284,16 +3284,21 @@ export function createScanner(
                     pos++;
                     return token = SyntaxKind.GreaterThanToken;
                 case CharacterCodes.question:
-                    if (charCodeUnchecked(pos + 1) === CharacterCodes.dot && isOptionalChainFollower(charCodeUnchecked(pos + 2))) {
+                    if (charCodeUnchecked(pos + 1) === CharacterCodes.dot && !isDigit(charCodeUnchecked(pos + 2))) {
                         // FluffOS optional chaining "?." (mapping member/bracket access,
-                        // e.g. m?.key, m?.[idx]). As in FluffOS's lexer.l ("?."/[A-Za-z_\[]),
-                        // only matched right before a name or '[': a ternary's float branch
-                        // ("cond ? .5 : x") still lexes as '?' then ".5", and "m ?. key" is
-                        // '?' then '.', a syntax error as it is in the driver.
+                        // e.g. m?.key, m?.[idx]). Not matched before a digit, so a ternary's
+                        // float branch ("cond ? .5 : x") still lexes as '?' then ".5".
+                        // FluffOS's lexer.l ("?."/[A-Za-z_\[]) only makes it a token right
+                        // before a name or '[', so "m ?. key" is a syntax error there. It is one
+                        // here too, but the token is kept, so that a half-typed "m?." still
+                        // reads as the access it is becoming and offers the mapping's keys.
                         pos += 2;
                         token = SyntaxKind.QuestionDotToken;
                         if (languageVariant === LanguageVariant.LDMud) {
                             error(Diagnostics.Operator_0_is_not_supported_in_LDMud, pos - 2, 2, "?.");
+                        }
+                        else if (!isOptionalChainFollower(charCodeUnchecked(pos))) {
+                            error(Diagnostics._0_must_be_followed_directly_by_a_key_name_or_Open_bracket, pos - 2, 2, "?.");
                         }
                         return token;
                     }

@@ -94,8 +94,11 @@ describe("Mapping dot-access & optional chaining", () => {
 
         it("rejects `?.` with a space after it, which FluffOS lexes as `?` then `.`", () => {
             // lexer.l: "?."/[A-Za-z_\[] -- the optional dot needs a name or `[` right after it.
+            // The token is kept (a half-typed `m?.` still completes the mapping's keys), with the
+            // error said plainly.
             const sf = parse("void f() { mapping m = ([]); mixed r = m ?. key; }");
-            expect(sf.parseDiagnostics.length).toBeGreaterThan(0);
+            expect(sf.parseDiagnostics.map(d => d.messageText)).toEqual(["'?.' must be followed directly by a key name or '['."]);
+            expect(collect(sf, lpc.SyntaxKind.PropertyAccessExpression).every(isOptionalChain)).toBe(true);
         });
 
         it("keeps `?.` adjacent to a name or bracket working with spaces before it", () => {

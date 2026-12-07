@@ -115,9 +115,9 @@ void f() {
         const { ls, fileName } = createLanguageService(source);
         const pos = source.indexOf("info;");
         const display = getDisplayString(ls.getQuickInfoAtPosition(fileName, pos)!);
-        // The nested mapping now hovers as its shape rather than a bare `mapping`; what #319
-        // is about is that it is not `mixed*`.
-        expect(display).toContain("([ string: int ])");
+        // The nested mapping now hovers as the shape its literal was built with (a `0` is a
+        // placeholder, so says nothing); what #319 is about is that it is not `mixed*`.
+        expect(display).toContain(`([ "dz": mixed, "dy": int, "dx": mixed ])`);
         expect(display).not.toContain("mixed*");
 
         // key variable should still infer as string

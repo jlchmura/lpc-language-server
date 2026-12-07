@@ -1,4 +1,4 @@
-import { ACatchExpression, removeSuffix, trimStart, LpcTypeLiteralExpression, DecltypeExpression, DiagnosticCollection, CommaListExpression, DriverPragmaState, DriverPragmaStates, DriverTypesPragma, computeDriverPragmaStates, AwaitExpression, CoroutineCallExpression, PromiseTypeNode, isPromiseTypeNode, setCommentRange as setCommentRangeWorker, isStatic, visitEachChild as visitEachChildWorker, setTextRange as setTextRangeWorker, Type, Symbol, SymbolLinks, CancellationToken, createSymbolTable, Declaration, EmitTextWriter, ModifierFlags, Node, NodeFlags, objectAllocator, Scanner, Signature, SignatureKind, SymbolFlags, TypeChecker, TypeCheckerHost, TypeFormatFlags, TypeParameter, CheckFlags, TransientSymbol, TransientSymbolLinks, reduceLeft, bindSourceFile, SourceFile, Diagnostic, createDiagnosticCollection, concatenate, forEach, tracing, performance, NodeLinks, NodeCheckFlags, FlowNode, FlowType, clear, SyntaxKind, TracingNode, CallLikeExpression, CallExpression, isCallOrNewExpression, isBinaryExpression, Expression, SignatureDeclaration, SignatureFlags, emptyArray, TypeFlags, IntrinsicType, ObjectFlags, Debug, BinaryExpression, ObjectType, StructuredType, ResolvedType, SymbolTable, IndexInfo, Identifier, nodeIsMissing, createNameResolver, InternalSymbolName, SymbolId, some, DiagnosticMessage, DiagnosticArguments, createDiagnosticForNode, createCompilerDiagnostic, FunctionLikeDeclaration, PropertyDeclaration, isString, isIdentifier, Diagnostics, findLast, SymbolFormatFlags, isAccessExpression, isFunctionExpression, isAliasableExpression, PropertyAssignment, isVariableDeclarationInitializedToBareOrAccessedRequire, mapDefined, arrayFrom, getSpellingSuggestion, symbolName, startsWith, nodeIsSynthesized, declarationNameToString, getCanonicalDiagnostic, DiagnosticCategory, addRelatedInfo, ParameterDeclaration, BindingElement, isSourceFile, isExternalOrCommonJsModule, isBlockOrCatchScoped, length, every, isValidTypeOnlyAliasUseSite, isWriteOnlyAccess, getCombinedNodeFlags, DiagnosticWithLocation, getJSDocDeprecatedTag, findAncestor, isCallLikeExpression, isFunctionLike, ParenthesizedExpression, isAssignmentExpression, isVariableDeclaration, isBindingElement, PropertyAccessExpression, getEnclosingBlockScopeContainer, isPropertyDeclaration, nodeStartsNewLexicalEnvironment, isIterationStatement, isForStatement, getAncestor, ForStatement, pushIfUnique, isAssignmentTarget, PrefixUnaryExpression, PostfixUnaryExpression, isBlock, isExpressionNode, isPropertyAccessExpression, getAssignmentTargetKind, AssignmentKind, isInCompoundLikeAssignment, UnionType, TypeId, UnionReduction, getRootDeclaration, getImmediatelyInvokedFunctionExpression, isSpreadAssignment, isParameter, VariableDeclaration, isFunctionLikeDeclaration, isTypeNode, forEachChild, tryCast, canHaveFlowNode, ElementAccessExpression, RelationComparisonResult, LiteralType, FreshableType, getObjectFlags, DiagnosticMessageChain, setNodeFlags, isCallExpression, LazyNodeCheckFlags, getSourceFileOfNode, canIncludeBindAndCheckDiagnostics, forEachChildRecursively, isDeclarationName, EntityName, JSDocMemberName, canHaveSymbol, isLiteralTypeNode, isElementAccessExpression, isIndexedAccessTypeNode, TypeNode, canHaveJSDoc, FlowFlags, FlowArrayMutation, FlowAssignment, FlowCall, FlowCondition, FlowLabel, FlowReduceLabel, FlowSwitchClause, SwitchStatement, createFileDiagnostic, createDiagnosticForFileFromMessageChain, createDiagnosticForNodeFromMessageChain, VariableStatement, HasModifiers, VariableDeclarationList, Block, isFunctionOrModuleBlock, CaseBlock, ForEachStatement, IndexSignatureDeclaration, Path, HasLocals, BindingPattern, idText, isForEachStatement, getNameOfDeclaration, isArrayBindingPattern, first, BindingName, cast, containsParseError, FunctionDeclaration, getFunctionFlags, getEffectiveReturnTypeNode, FunctionFlags, nodeIsPresent, JSDocSignature, isJSDocSignature, getJSDocRoot, LiteralTypeNode, TypeNodeSyntaxKind, isStatement, UnionOrIntersectionType, getContainingFunction, hasSyntacticModifier, isBindingPattern, sameMap, flatMap, getCheckFlags, singleElementArray, getDeclarationModifierFlagsFromSymbol, Ternary, append, find, isNumericLiteralName, StringLiteralType, contains, isTransientSymbol, addRange, filter, IndexType, getParseTreeNode, isRightSideOfQualifiedNameOrPropertyAccess, isWriteAccess, isRightSideOfAccessExpression, hasEffectiveModifier, getCombinedModifierFlags, isEntityName, PropertyAccessEntityNameExpression, isRightSideOfQualifiedNameOrPropertyAccessOrJSDocMemberName, QualifiedName, getHostSignatureFromJSDoc, or, EntityNameOrEntityNameExpression, isInJSFile, getFirstIdentifier, isQualifiedName, entityNameToString, isCallChain, isEntityNameExpression, isLineBreak, skipTrivia, DiagnosticRelatedInformation, IntLiteralType, FloatLiteralType, createTextWriter, chainDiagnosticMessages, getErrorSpanForNode, ShorthandPropertyAssignment, NodeBuilderFlags, InternalNodeBuilderFlags, SymbolTracker, TrackedSymbol, ReverseMappedSymbol, TypeMapper, ModuleSpecifierResolutionHost, Program, maybeBind, setEmitFlags, createNodeFactory, NodeFactoryFlags, BaseNodeFactory, Mutable, firstDefined, isComputedPropertyName, isIdentifierText, escapeString, getEmitScriptTarget, factory, EmitFlags, isSingleOrDoubleQuote, canUsePropertyAccess, stripQuotes, DoWhileStatement, BinaryOperatorToken, isLogicalOrCoalescingBinaryOperator, isLogicalOrCoalescingBinaryExpression, isIfStatement, skipParentheses, Statement, PunctuationSyntaxKind, tokenToString, FreshableIntrinsicType, isLiteralExpressionOfObject, getAssignmentDeclarationKind, AssignmentDeclarationKind, ConditionalExpression, isAssignmentOperator, isJSDocTypedefTag, isIntLiteral, skipOuterExpressions, OuterExpressionKinds, isExpression, ObjectLiteralExpression, ArrayLiteralExpression, isArrayLiteralExpression, FunctionExpression, InlineClosureExpression, ObjectLiteralElementLike, hasContextSensitiveParameters, forEachReturnStatement, compareDiagnostics, Comparison, createBinaryExpressionTrampoline, IntLiteral, FloatLiteral, isShorthandPropertyAssignment, isPropertyAccessOrQualifiedName, isPrivateIdentifier, WideningContext, StringLiteral, TemplateExpression, ReturnStatement, ExpressionStatement, IfStatement, NewExpression, getMembersOfDeclaration, AccessExpression, isThisInitializedDeclaration, setValueDeclaration, comparePaths, getOrUpdate, usingSingleLineStringWriter, createPrinterWithRemoveCommentsNeverAsciiEscape, createPrinterWithRemoveComments, EmitHint, getEffectiveModifierFlags, getEffectiveTypeAnnotationNode, getAssignmentDeclarationPropertyAccessKind, isNamedDeclaration, map, PropertyName, isFloatLiteral, getPropertyNameForPropertyNameNode, isPartOfParameterDeclaration, hasOnlyExpressionInitializer, not, getEffectiveInitializer, isObjectLiteralExpression, isVariableLike, getSelectedEffectiveModifierFlags, AliasDeclarationNode, isBindingElementOfBareOrAccessedRequire, TypeReference, isFunctionExpressionOrInlineClosure, ContextFlags, indexOfNode, InferenceContext, isNodeDescendantOf, ObjectFlagsType, GenericType, ReverseMappedType, AnonymousType, DeferredTypeReference, InstantiationExpressionType, SingleSignatureType, MappedTypeNode, TypeParameterDeclaration, appendIfUnique, TypeMapKind, isPartOfTypeNode, TypeReferenceNode, MappedType, ArrayTypeNode, isParenthesizedTypeNode, isTypeAlias, IndexFlags, InferenceInfo, binarySearch, compareValues, hasInitializer, lastOrUndefined, HasExpressionInitializer, getContainingFunctionOrClassStaticBlock, getSpanOfTokenAtPosition, isJSDocParameterTag, hasRestParameter, isStringLiteral, walkUpBindingElementsAndPatterns, BindableObjectDefinePropertyCall, copyEntries, InterfaceType, isPropertyAssignment, DiagnosticAndArguments, FreshObjectLiteralType, BaseType, firstOrUndefined, SubstitutionType, createPrinterWithDefaults, noTruncationMaximumTruncationLength, defaultMaximumTruncationLength, arrayIsHomogeneous, isIdentifierTypeReference, createMultiMap, addSyntheticLeadingComment, NodeArray, getOriginalNode, getIdentifierTypeArguments, setIdentifierTypeArguments, IndexedAccessTypeNode, forEachEntry, ScriptTarget, SymbolAccessibility, canHaveLocals, getDeclarationOfKind, isClassLike, TypeElement, SymbolAccessibilityResult, SymbolVisibilityResult, LateVisibilityPaintedStatement, isVariableStatement, isLateVisibilityPaintedStatement, isTypeLiteralNode, PlusToken, MinusToken, walkUpParenthesizedTypes, setOriginalNode, countWhere, getNameFromIndexInfo, Modifier, notImplemented, isTypeParameterDeclaration, setParent, CallChain, isLiteralExpression, isStringOrNumericLiteralLike, FlowStart, getPropertyNameFromType, EvolvingArrayType, arrayIsEqualTo, isObjectLiteralMethod, isNonNullAccess, FlowSwitchClauseData, LiteralExpression, CaseClause, DefaultClause, findIndex, orderedRemoveItemAt, UnionTypeNode, ParenthesizedTypeNode, concatenateDiagnosticMessageChains, isDeclaration, InterfaceTypeWithDeclaredMembers, rangeEquals, InferenceFlags, minAndMax, last, IntersectionFlags, IntersectionType, flatten, createDiagnosticMessageChainFromDiagnostic, setTextRangePosEnd, createDiagnosticForNodeArrayFromMessageChain, createDiagnosticForNodeArray, isConstructorDeclaration, TypeComparer, InferencePriority, pathIsRelative, moduleSpecifiers, EmitResolver, isRestParameter, SpreadElement, ElementFlags, ModuleKind, ResolutionMode, ModuleResolutionKind, getResolutionDiagnostic, hasExtension, removeExtension, CloneObjectExpression, isCloneObjectExpression, PropertyAccessChain, OptionalChain, ExportDeclaration, getTextOfNode, InheritDeclaration, isCallLikeOrFunctionLikeExpression, isFunctionExpressionOrArrowFunction, CharacterCodes, Visitor, visitNodes, isGlobalSourceFile, isExternalModule, introducesArgumentsExoticObject, getCombinedLocalAndExportSymbolFlags, StructTypeNode, StructDeclaration, ClassLikeDeclaration, getEffectiveBaseTypeNode, ComputedPropertyName, TypeReferenceType, NodeWithTypeArguments, ClassDeclaration, ClassExpression, TypeLiteralNode, JSDocTypeLiteral, isJSDocTypeLiteral, isInJSDoc, isTypeDeclaration, JSDocTypeAssertion, AssertionExpression, isParenthesizedExpression, getJSDocTypeAssertionType, AccessFlags, NewStructExpression, isJSDocTypeAlias, isAssertionExpression, TypeAssertion, DeclarationName, isKnownSymbol, createEvaluator, EntityNameExpression, evaluatorResult, isStringLiteralLike, SyntheticExpression, ArrayBindingPattern, isTypeUsableAsPropertyName, isPropertyName, tryGetPropertyAccessOrIdentifierToString, IndexedAccessType, MappingLiteralExpression, MappingTypeNode, MappingTypeEntryNode, isOmittedExpression, UnionOrIntersectionTypeNode, PropertySignature, isPropertySignature, LateBoundName, isClassExpression, LateBoundDeclaration, LateBoundBinaryExpressionDeclaration, ElementAccessChain, MappedSymbol, VariableLikeDeclaration, isComputedNonLiteralName, getElementOrPropertyAccessName, findLastIndex, hasAccessorModifier, emptyMap, BytesLiteral, BytesLiteralType, WhileStatement, hasType, getEnclosingContainer, isPropertyNameLiteral, getTextOfIdentifierOrLiteral, JSDocOverloadTag, JSDocCallbackTag, TypePredicate, isIdentifierTypePredicate, IdentifierTypePredicate, HasInitializer, resolvingEmptyArray, getClassLikeDeclarationOfSymbol, ExpressionWithTypeArguments, isNumericLiteral, isInfinityOrNaNString, getEffectiveConstraintOfTypeParameter, isTypeReferenceNode, JSDocParameterTag, canHaveModifiers, modifiersToFlags, JSDocPropertyTag, hasInferredType, isTypePredicateNode, isOptionalDeclaration, getModifiers, isJSDocTypeAssertion, getJSDocThisTag, FunctionTypeNode, createSyntacticTypeNodeBuilder, getJSDocHost, createPrinterWithRemoveCommentsOmitTrailingSemicolon, getTrailingSemicolonDeferringWriter, getThisContainer, JSDocTypeExpression, getEmitFlags, isJSDocTypeExpression, isModifier, visitNode, ConditionalTypeNode, isConditionalTypeNode, skipTypeParentheses, isThisTypeNode, isThisIdentifier, isJSDocAllType, isJSDocUnknownType, isJSDocVariadicType, isJSDocOptionalType, isExpressionWithTypeArguments, isJSDocIndexSignature, isJSDocFunctionType, hasDynamicName, HasIllegalModifiers, modifierToFlag, getJSDocTags, NamedDeclaration, MethodSignature, HasChildren, isInTypeQuery, getEnclosingLocalsContainer, BreakOrContinueStatement, isFunctionLikeOrClassStaticBlockDeclaration, LabeledStatement, JSDocFunctionType, JSDocTypeTag, CaseOrDefaultClause, IndexKind, getInvokedExpression, skipTypeChecking, getParameterSymbolFromJSDoc, isJSDocPropertyTag, TypePredicateNode, TypePredicateKind, createFlowNode, JSDocComment, isArray, isJSDocLinkLike, getJSDocTypeTag, JSDocReturnTag, InstantiableType, isDottedName, BinaryOperator, isLiteralLike, LiteralLikeNode, isJSDocNode, BindableStaticNameExpression, getEffectiveJSDocHost, isLeftHandSideExpression, TupleTypeReference, parseNodeFactory, NamedTupleMember, TupleType, isNewExpression, MappingEntryExpression, BindingElementGrandparent, hasJSDocNodes, getOwnJSDoc, isOptionalJSDocPropertyLikeTag, isJSDocOverloadTag, thisObjectPragmaToStringLiteral, isSpreadElement, isFunctionDeclaration, createGetCanonicalFileName, getLibRootedFileName, isCommaExpression, RangeExpression, isInlineClosureExpression, isArrayTypeNode, LanguageVariant, VarianceFlags, firstOrUndefinedIterator, arrayOf, TypeVariable, StringMappingType, cartesianProduct, equateValues, replaceElement, JSDocTemplateTag, getTypeParameterFromJsDoc, getEffectiveTypeParameterDeclarations, DeclarationWithTypeParameterChildren, rangeOfNode, isJSDocTemplateTag, tryAddToSet, rangeOfTypeParameters, TypeAliasDeclaration, JSDocTypedefTag, JSDoc, getEffectiveContainerForJSDocTemplateTag, DynamicNamedDeclaration, ConditionalType, ConditionalRoot, TupleTypeNode, isJSDocPropertyLikeTag, JSDocPropertyLikeTag, getJSDocClassTag, InferTypeNode, JSDocThisTag, isValueSignatureDeclaration, getJSDocType, hasJSDocParameterTags, isJSDocThisTag, isSuperCall, getJSDocOverloadTags, DeclarationWithTypeParameters, getStrictOptionValue, isJSDocSatisfiesExpression, getJSDocSatisfiesExpressionType, walkUpParenthesizedExpressions, InterfaceDeclaration, walkUpParenthesizedTypesAndGetParentAndChild, isJSDocNameReference, isJSDocMemberName, isExportAssignment, isTypeReferenceType, isInterfaceDeclaration, isTypeAliasDeclaration, JSDocTypeReferencingNode, scanTokenAtPosition, isJSDocOptionalParameter, SuperAccessExpression, JSDocOptionalType, isSuperAccessExpression, JSDocVariableTag, tryGetJSDocSatisfiesTypeNode, IncludeDirective, IncludeParseDiagnostic, isJSDocVariableTag, isIncludeDirective, getSourceFileOrIncludeOfNode, isInIncludeContext, getIncludeDirectiveFilename, isDefineDirective, DefineDirective, SourceFileBase, isThisObjectExpression, isObjectLiteralOrClassExpressionMethodOrAccessor, CatchStatement, IntersectionTypeNode, CatchExpression, TimeExpression, NamedObjectTypeNode, isByRefParameterDeclaration, ByRefElement, getDeprecatedModifierOrJSDocTag, JSDocLink, JSDocLinkCode, JSDocLinkPlain, isStructDeclaration, isStructTypeNode, isPropertyAccessEntityNameExpression, createPropertyNameNodeForIdentifierOrLiteral, getTextOfJSDocComment, setSyntheticLeadingComments, trimQuotes, JSDocVariadicType, isJSDocCallbackTag, isNewClassExpression, EvaluateExpression, isCatchStatement, LambdaIdentifierExpression, LambdaOperatorExpression, QuotedArrayExpression, getJSDocVariableTagTypeNode, isIntersectionTypeNode, isUnionTypeNode, isFluffOSDeclarationUnderCaseLabel, isPrivateToDeclaringFile, getFormatEfun, findFormatStringProblem, describeFormatConversions } from "./_namespaces/lpc";
+import { ACatchExpression, removeSuffix, trimStart, LpcTypeLiteralExpression, DecltypeExpression, DiagnosticCollection, CommaListExpression, DriverPragmaState, DriverPragmaStates, DriverTypesPragma, computeDriverPragmaStates, AwaitExpression, CoroutineCallExpression, PromiseTypeNode, isPromiseTypeNode, setCommentRange as setCommentRangeWorker, isStatic, visitEachChild as visitEachChildWorker, setTextRange as setTextRangeWorker, Type, Symbol, SymbolLinks, CancellationToken, createSymbolTable, Declaration, EmitTextWriter, ModifierFlags, Node, NodeFlags, objectAllocator, Scanner, Signature, SignatureKind, SymbolFlags, TypeChecker, TypeCheckerHost, TypeFormatFlags, TypeParameter, CheckFlags, TransientSymbol, TransientSymbolLinks, reduceLeft, bindSourceFile, SourceFile, Diagnostic, createDiagnosticCollection, concatenate, forEach, tracing, performance, NodeLinks, NodeCheckFlags, FlowNode, FlowType, clear, SyntaxKind, TracingNode, CallLikeExpression, CallExpression, isCallOrNewExpression, isBinaryExpression, Expression, SignatureDeclaration, SignatureFlags, emptyArray, TypeFlags, IntrinsicType, ObjectFlags, Debug, BinaryExpression, ObjectType, StructuredType, ResolvedType, SymbolTable, IndexInfo, Identifier, nodeIsMissing, createNameResolver, InternalSymbolName, SymbolId, some, DiagnosticMessage, DiagnosticArguments, createDiagnosticForNode, createCompilerDiagnostic, FunctionLikeDeclaration, PropertyDeclaration, isString, isIdentifier, Diagnostics, findLast, SymbolFormatFlags, isAccessExpression, isFunctionExpression, isAliasableExpression, PropertyAssignment, isVariableDeclarationInitializedToBareOrAccessedRequire, mapDefined, arrayFrom, getSpellingSuggestion, symbolName, startsWith, nodeIsSynthesized, declarationNameToString, getCanonicalDiagnostic, DiagnosticCategory, addRelatedInfo, ParameterDeclaration, BindingElement, isSourceFile, isExternalOrCommonJsModule, isBlockOrCatchScoped, length, every, isValidTypeOnlyAliasUseSite, isWriteOnlyAccess, getCombinedNodeFlags, DiagnosticWithLocation, getJSDocDeprecatedTag, findAncestor, isCallLikeExpression, isFunctionLike, ParenthesizedExpression, isAssignmentExpression, isVariableDeclaration, isBindingElement, PropertyAccessExpression, getEnclosingBlockScopeContainer, isPropertyDeclaration, nodeStartsNewLexicalEnvironment, isIterationStatement, isForStatement, getAncestor, ForStatement, pushIfUnique, isAssignmentTarget, PrefixUnaryExpression, PostfixUnaryExpression, isBlock, isExpressionNode, isPropertyAccessExpression, getAssignmentTargetKind, AssignmentKind, isInCompoundLikeAssignment, UnionType, TypeId, UnionReduction, getRootDeclaration, getImmediatelyInvokedFunctionExpression, isSpreadAssignment, isParameter, VariableDeclaration, isFunctionLikeDeclaration, isTypeNode, forEachChild, tryCast, canHaveFlowNode, ElementAccessExpression, RelationComparisonResult, LiteralType, FreshableType, getObjectFlags, DiagnosticMessageChain, setNodeFlags, isCallExpression, LazyNodeCheckFlags, getSourceFileOfNode, canIncludeBindAndCheckDiagnostics, forEachChildRecursively, isDeclarationName, EntityName, JSDocMemberName, canHaveSymbol, isLiteralTypeNode, isElementAccessExpression, isIndexedAccessTypeNode, TypeNode, canHaveJSDoc, FlowFlags, FlowArrayMutation, FlowAssignment, FlowCall, FlowCondition, FlowLabel, FlowReduceLabel, FlowSwitchClause, SwitchStatement, createFileDiagnostic, createDiagnosticForFileFromMessageChain, createDiagnosticForNodeFromMessageChain, VariableStatement, HasModifiers, VariableDeclarationList, Block, isFunctionOrModuleBlock, CaseBlock, ForEachStatement, IndexSignatureDeclaration, Path, HasLocals, BindingPattern, idText, isForEachStatement, getNameOfDeclaration, isArrayBindingPattern, first, BindingName, cast, containsParseError, FunctionDeclaration, getFunctionFlags, getEffectiveReturnTypeNode, FunctionFlags, nodeIsPresent, JSDocSignature, isJSDocSignature, getJSDocRoot, LiteralTypeNode, TypeNodeSyntaxKind, isStatement, UnionOrIntersectionType, getContainingFunction, hasSyntacticModifier, isBindingPattern, sameMap, flatMap, getCheckFlags, singleElementArray, getDeclarationModifierFlagsFromSymbol, Ternary, append, find, isNumericLiteralName, StringLiteralType, contains, isTransientSymbol, addRange, filter, IndexType, getParseTreeNode, isRightSideOfQualifiedNameOrPropertyAccess, isWriteAccess, isRightSideOfAccessExpression, hasEffectiveModifier, getCombinedModifierFlags, isEntityName, PropertyAccessEntityNameExpression, isRightSideOfQualifiedNameOrPropertyAccessOrJSDocMemberName, QualifiedName, getHostSignatureFromJSDoc, or, EntityNameOrEntityNameExpression, isInJSFile, getFirstIdentifier, isQualifiedName, entityNameToString, isCallChain, isEntityNameExpression, isLineBreak, skipTrivia, DiagnosticRelatedInformation, IntLiteralType, FloatLiteralType, createTextWriter, chainDiagnosticMessages, getErrorSpanForNode, ShorthandPropertyAssignment, NodeBuilderFlags, InternalNodeBuilderFlags, SymbolTracker, TrackedSymbol, ReverseMappedSymbol, TypeMapper, ModuleSpecifierResolutionHost, Program, maybeBind, setEmitFlags, createNodeFactory, NodeFactoryFlags, BaseNodeFactory, Mutable, firstDefined, isComputedPropertyName, isIdentifierText, escapeString, getEmitScriptTarget, factory, EmitFlags, isSingleOrDoubleQuote, canUsePropertyAccess, stripQuotes, DoWhileStatement, BinaryOperatorToken, isLogicalOrCoalescingBinaryOperator, isLogicalOrCoalescingBinaryExpression, isIfStatement, skipParentheses, Statement, PunctuationSyntaxKind, tokenToString, FreshableIntrinsicType, isLiteralExpressionOfObject, getAssignmentDeclarationKind, AssignmentDeclarationKind, ConditionalExpression, isAssignmentOperator, isJSDocTypedefTag, isIntLiteral, skipOuterExpressions, OuterExpressionKinds, isExpression, ObjectLiteralExpression, ArrayLiteralExpression, isArrayLiteralExpression, FunctionExpression, InlineClosureExpression, ObjectLiteralElementLike, hasContextSensitiveParameters, forEachReturnStatement, compareDiagnostics, Comparison, createBinaryExpressionTrampoline, IntLiteral, FloatLiteral, isShorthandPropertyAssignment, isPropertyAccessOrQualifiedName, isPrivateIdentifier, WideningContext, StringLiteral, TemplateExpression, ReturnStatement, ExpressionStatement, IfStatement, NewExpression, getMembersOfDeclaration, AccessExpression, isThisInitializedDeclaration, setValueDeclaration, comparePaths, getOrUpdate, usingSingleLineStringWriter, createPrinterWithRemoveCommentsNeverAsciiEscape, createPrinterWithRemoveComments, EmitHint, getEffectiveModifierFlags, getEffectiveTypeAnnotationNode, getAssignmentDeclarationPropertyAccessKind, isNamedDeclaration, map, PropertyName, isFloatLiteral, getPropertyNameForPropertyNameNode, isPartOfParameterDeclaration, hasOnlyExpressionInitializer, not, getEffectiveInitializer, isObjectLiteralExpression, isVariableLike, getSelectedEffectiveModifierFlags, AliasDeclarationNode, isBindingElementOfBareOrAccessedRequire, TypeReference, isFunctionExpressionOrInlineClosure, ContextFlags, indexOfNode, InferenceContext, isNodeDescendantOf, ObjectFlagsType, GenericType, ReverseMappedType, AnonymousType, DeferredTypeReference, InstantiationExpressionType, SingleSignatureType, MappedTypeNode, TypeParameterDeclaration, appendIfUnique, TypeMapKind, isPartOfTypeNode, TypeReferenceNode, MappedType, ArrayTypeNode, isParenthesizedTypeNode, isTypeAlias, IndexFlags, InferenceInfo, binarySearch, compareValues, hasInitializer, lastOrUndefined, HasExpressionInitializer, getContainingFunctionOrClassStaticBlock, getSpanOfTokenAtPosition, isJSDocParameterTag, hasRestParameter, isStringLiteral, walkUpBindingElementsAndPatterns, BindableObjectDefinePropertyCall, copyEntries, InterfaceType, isPropertyAssignment, DiagnosticAndArguments, FreshObjectLiteralType, BaseType, firstOrUndefined, SubstitutionType, createPrinterWithDefaults, noTruncationMaximumTruncationLength, defaultMaximumTruncationLength, arrayIsHomogeneous, isIdentifierTypeReference, createMultiMap, addSyntheticLeadingComment, NodeArray, getOriginalNode, getIdentifierTypeArguments, setIdentifierTypeArguments, IndexedAccessTypeNode, forEachEntry, ScriptTarget, SymbolAccessibility, canHaveLocals, getDeclarationOfKind, isClassLike, TypeElement, SymbolAccessibilityResult, SymbolVisibilityResult, LateVisibilityPaintedStatement, isVariableStatement, isLateVisibilityPaintedStatement, isTypeLiteralNode, PlusToken, MinusToken, walkUpParenthesizedTypes, setOriginalNode, countWhere, getNameFromIndexInfo, Modifier, notImplemented, isTypeParameterDeclaration, setParent, CallChain, isLiteralExpression, isStringOrNumericLiteralLike, FlowStart, getPropertyNameFromType, EvolvingArrayType, arrayIsEqualTo, isObjectLiteralMethod, isNonNullAccess, FlowSwitchClauseData, LiteralExpression, CaseClause, DefaultClause, findIndex, orderedRemoveItemAt, UnionTypeNode, ParenthesizedTypeNode, concatenateDiagnosticMessageChains, isDeclaration, InterfaceTypeWithDeclaredMembers, rangeEquals, InferenceFlags, minAndMax, last, IntersectionFlags, IntersectionType, flatten, createDiagnosticMessageChainFromDiagnostic, setTextRangePosEnd, createDiagnosticForNodeArrayFromMessageChain, createDiagnosticForNodeArray, isConstructorDeclaration, TypeComparer, InferencePriority, pathIsRelative, moduleSpecifiers, EmitResolver, isRestParameter, SpreadElement, ElementFlags, ModuleKind, ResolutionMode, ModuleResolutionKind, getResolutionDiagnostic, hasExtension, removeExtension, CloneObjectExpression, isCloneObjectExpression, PropertyAccessChain, OptionalChain, ExportDeclaration, getTextOfNode, InheritDeclaration, isCallLikeOrFunctionLikeExpression, isFunctionExpressionOrArrowFunction, CharacterCodes, Visitor, visitNodes, isGlobalSourceFile, isExternalModule, introducesArgumentsExoticObject, getCombinedLocalAndExportSymbolFlags, StructTypeNode, StructDeclaration, ClassLikeDeclaration, getEffectiveBaseTypeNode, ComputedPropertyName, TypeReferenceType, NodeWithTypeArguments, ClassDeclaration, ClassExpression, TypeLiteralNode, JSDocTypeLiteral, isJSDocTypeLiteral, isInJSDoc, isTypeDeclaration, JSDocTypeAssertion, AssertionExpression, isParenthesizedExpression, getJSDocTypeAssertionType, AccessFlags, NewStructExpression, isJSDocTypeAlias, isAssertionExpression, TypeAssertion, DeclarationName, isKnownSymbol, createEvaluator, EntityNameExpression, evaluatorResult, isStringLiteralLike, SyntheticExpression, ArrayBindingPattern, isTypeUsableAsPropertyName, isPropertyName, tryGetPropertyAccessOrIdentifierToString, IndexedAccessType, MappingLiteralExpression, MappingTypeNode, MappingTypeEntryNode, isOmittedExpression, UnionOrIntersectionTypeNode, PropertySignature, isPropertySignature, LateBoundName, isClassExpression, LateBoundDeclaration, LateBoundBinaryExpressionDeclaration, ElementAccessChain, MappedSymbol, VariableLikeDeclaration, isComputedNonLiteralName, getElementOrPropertyAccessName, findLastIndex, hasAccessorModifier, emptyMap, BytesLiteral, BytesLiteralType, WhileStatement, hasType, getEnclosingContainer, isPropertyNameLiteral, getTextOfIdentifierOrLiteral, JSDocOverloadTag, JSDocCallbackTag, TypePredicate, isIdentifierTypePredicate, IdentifierTypePredicate, HasInitializer, resolvingEmptyArray, getClassLikeDeclarationOfSymbol, ExpressionWithTypeArguments, isNumericLiteral, isInfinityOrNaNString, getEffectiveConstraintOfTypeParameter, isTypeReferenceNode, JSDocParameterTag, canHaveModifiers, modifiersToFlags, JSDocPropertyTag, hasInferredType, isTypePredicateNode, isOptionalDeclaration, getModifiers, isJSDocTypeAssertion, getJSDocThisTag, FunctionTypeNode, createSyntacticTypeNodeBuilder, getJSDocHost, createPrinterWithRemoveCommentsOmitTrailingSemicolon, getTrailingSemicolonDeferringWriter, getThisContainer, JSDocTypeExpression, getEmitFlags, isJSDocTypeExpression, isModifier, visitNode, ConditionalTypeNode, isConditionalTypeNode, skipTypeParentheses, isThisTypeNode, isThisIdentifier, isJSDocAllType, isJSDocUnknownType, isJSDocVariadicType, isJSDocOptionalType, isExpressionWithTypeArguments, isJSDocIndexSignature, isJSDocFunctionType, hasDynamicName, HasIllegalModifiers, modifierToFlag, getJSDocTags, NamedDeclaration, MethodSignature, HasChildren, isInTypeQuery, getEnclosingLocalsContainer, BreakOrContinueStatement, isFunctionLikeOrClassStaticBlockDeclaration, LabeledStatement, JSDocFunctionType, JSDocTypeTag, CaseOrDefaultClause, IndexKind, getInvokedExpression, skipTypeChecking, getParameterSymbolFromJSDoc, isJSDocPropertyTag, TypePredicateNode, TypePredicateKind, createFlowNode, JSDocComment, isArray, isJSDocLinkLike, getJSDocTypeTag, JSDocReturnTag, InstantiableType, isDottedName, BinaryOperator, isLiteralLike, LiteralLikeNode, isJSDocNode, BindableStaticNameExpression, getEffectiveJSDocHost, isLeftHandSideExpression, TupleTypeReference, parseNodeFactory, NamedTupleMember, TupleType, isNewExpression, MappingEntryExpression, BindingElementGrandparent, hasJSDocNodes, getOwnJSDoc, isOptionalJSDocPropertyLikeTag, isJSDocOverloadTag, thisObjectPragmaToStringLiteral, isSpreadElement, isFunctionDeclaration, createGetCanonicalFileName, getLibRootedFileName, isCommaExpression, RangeExpression, isInlineClosureExpression, isArrayTypeNode, LanguageVariant, VarianceFlags, firstOrUndefinedIterator, arrayOf, TypeVariable, StringMappingType, cartesianProduct, equateValues, replaceElement, JSDocTemplateTag, getTypeParameterFromJsDoc, getEffectiveTypeParameterDeclarations, DeclarationWithTypeParameterChildren, rangeOfNode, isJSDocTemplateTag, tryAddToSet, rangeOfTypeParameters, TypeAliasDeclaration, JSDocTypedefTag, JSDoc, getEffectiveContainerForJSDocTemplateTag, DynamicNamedDeclaration, ConditionalType, ConditionalRoot, TupleTypeNode, isJSDocPropertyLikeTag, JSDocPropertyLikeTag, getJSDocClassTag, InferTypeNode, JSDocThisTag, isValueSignatureDeclaration, getJSDocType, hasJSDocParameterTags, isJSDocThisTag, isSuperCall, getJSDocOverloadTags, DeclarationWithTypeParameters, getStrictOptionValue, isJSDocSatisfiesExpression, getJSDocSatisfiesExpressionType, walkUpParenthesizedExpressions, InterfaceDeclaration, walkUpParenthesizedTypesAndGetParentAndChild, isJSDocNameReference, isJSDocMemberName, isExportAssignment, isTypeReferenceType, isInterfaceDeclaration, isTypeAliasDeclaration, JSDocTypeReferencingNode, scanTokenAtPosition, isJSDocOptionalParameter, SuperAccessExpression, JSDocOptionalType, isSuperAccessExpression, JSDocVariableTag, tryGetJSDocSatisfiesTypeNode, IncludeDirective, IncludeParseDiagnostic, isJSDocVariableTag, isIncludeDirective, getSourceFileOrIncludeOfNode, isInIncludeContext, getIncludeDirectiveFilename, isDefineDirective, DefineDirective, SourceFileBase, isThisObjectExpression, isObjectLiteralOrClassExpressionMethodOrAccessor, CatchStatement, IntersectionTypeNode, CatchExpression, TimeExpression, NamedObjectTypeNode, isByRefParameterDeclaration, ByRefElement, getDeprecatedModifierOrJSDocTag, JSDocLink, JSDocLinkCode, JSDocLinkPlain, isStructDeclaration, isStructTypeNode, isPropertyAccessEntityNameExpression, createPropertyNameNodeForIdentifierOrLiteral, getTextOfJSDocComment, setSyntheticLeadingComments, trimQuotes, JSDocVariadicType, isJSDocCallbackTag, isNewClassExpression, EvaluateExpression, isCatchStatement, LambdaIdentifierExpression, LambdaOperatorExpression, QuotedArrayExpression, getJSDocVariableTagTypeNode, isIntersectionTypeNode, isUnionTypeNode, isFluffOSDeclarationUnderCaseLabel, isPrivateToDeclaringFile, getFormatEfun, findFormatStringProblem, describeFormatConversions, isKeywordInLanguageVariant, stringToToken, isKeyword } from "./_namespaces/lpc";
 
 let nextSymbolId = 1;
 let nextNodeId = 1;
@@ -427,6 +427,9 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
         getTypeOfPropertyAccessExpr: (node: PropertyAccessExpression) => {
             return runWithCurrentFile(node, () => getTypeOfPropertyAccessExpr(node));            
         },
+        getMappingKeyCompletions: (node: Expression) => {
+            return runWithCurrentFile(node, () => getMappingKeyCompletions(node));
+        },
         getContextualType: (nodeIn: Expression, contextFlags?: ContextFlags) => {
             const node = getParseTreeNode(nodeIn, isExpression);
             if (!node) {
@@ -593,6 +596,26 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
     var anyType = createIntrinsicType(TypeFlags.Any, "mixed", undefined, "mixed");
     var mixedType = anyType;// createIntrinsicType(TypeFlags.Any, "mixed");
     var autoType = createIntrinsicType(TypeFlags.Any, "mixed", ObjectFlags.NonInferrableType, "auto");
+
+    // Mapping shapes inferred from literals (see createShapedMappingLiteralType).
+    /** A literal shape with more keys than this is shown as its key and value types. */
+    const maxDisplayedInferredShapeEntries = 8;
+
+    var shapedMappingLiteralTypes = new Map<string, Type>();
+
+    const unknownMappingKey = "*";
+
+    /** Efuns that only look at a mapping argument, so passing one to them lets nothing else reach it. */
+    const mappingInspectingEfuns = new Set([
+        "sizeof", "keys", "undefinedp", "mapp", "nullp", "intp", "floatp", "stringp", "objectp", "arrayp", "pointerp",
+        "functionp", "classp", "bufferp", "typeof", "printf", "sprintf", "write", "copy", "map_delete", "member_array",
+        "json_encode", "save_variable", "sort_array", "implode", "explode", "strlen", "to_int", "to_float",
+    ]);
+    /** Efuns that hand out a mapping argument's values, which can then be changed from outside. */
+    const mappingValueSharingEfuns = new Set(["values"]);
+
+    var mappingEscapeEventCache = new Map<number, Map<SymbolId, readonly MappingEscapeEvent[]>>();
+
     var objectType = createIntrinsicType(TypeFlags.Object, "object", ObjectFlags.NonInferrableType, "object");
     var wildcardType = createIntrinsicType(TypeFlags.Any, "any", /*objectFlags*/ undefined, "wildcard");
     var blockedStringType = createIntrinsicType(TypeFlags.Any, "any", /*objectFlags*/ undefined, "blocked string");
@@ -2723,12 +2746,15 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
         const keyTypes: Type[] = [];
         const elementTypes: Type[][] = [];
         const elementFlags: ElementFlags[] = [];
+        // The type of each entry's first value, as the literal checked it (widened, as for a
+        // mutable location), for the shape below.
+        const entryValueTypes: (Type | undefined)[] = [];
         pushCachedContextualType(node);
-        
+
         let hasOmittedExpression = false;
         for (let i = 0; i < elementCount; i++) {
             const e = elements[i];
-            
+
             if (exactOptionalPropertyTypes && e.kind === SyntaxKind.OmittedExpression) {
                 hasOmittedExpression = true;
                 elementTypes.push([undefinedOrMissingType]);
@@ -2743,6 +2769,7 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
                 
                 forEach(e.elements, (me,idx) => {                    
                     const type = checkExpressionForMutableLocation(me, checkMode, forceTuple);                    
+                    if (idx === 0) entryValueTypes[i] = type;
                     elementTypes[idx] = elementTypes[idx] || [];
                     elementTypes[idx].push(addOptionality(type, /*isProperty*/ true, hasOmittedExpression));
                     elementFlags.push(hasOmittedExpression ? ElementFlags.Optional : ElementFlags.Required);                
@@ -2759,6 +2786,27 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
             elementTypes.length === 1 ? getReducedType(getUnionType(elementTypes[0], UnionReduction.Subtype)) :
             strictNullChecks ? implicitNeverType : autoType;
 
+        // Every key a literal names, with the type of its one value. A literal whose keys are not
+        // all literals, or that has several value columns (LDMud), keeps no shape. A placeholder
+        // value (`0`, `({})`, `([])`) lists its key but says nothing about what it will hold.
+        let shape: MappingShape | undefined = new Map();
+        for (let i = 0; i < elementCount && shape; i++) {
+            const e = elements[i];
+            if (isOmittedExpression(e)) continue;
+            const key = getLiteralMappingKey(e.name);
+            if (key === undefined || e.elements?.length !== 1) {
+                shape = undefined;
+                break;
+            }
+            const value = e.elements[0];
+            shape.delete(key); // the last entry for a key wins, and is listed where it was written
+            const valueType = entryValueTypes[i];
+            shape.set(key, !valueType || isPlaceholderMappingValue(value) ? anyType : getWidenedArrayElementType(getBaseTypeOfLiteralType(valueType)));
+        }
+
+        if (shape?.size) {
+            return createShapedMappingLiteralType(finalKeyType, finalElementTypes, shape);
+        }
         return createMappingLiteralType(createMappingType(
             finalKeyType,
             finalElementTypes,
@@ -5934,6 +5982,455 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
         return !!valueType && !isTypeAny(valueType);
     }
 
+    // ---------------------------------------------------------------------------------------
+    // Shapes inferred from mapping literals.
+    //
+    // `([ "hp": 10, "name": "x" ])` knows its keys, so its type carries a shape just as a
+    // declared `@type {([ "hp": int, "name": string ])}` does. The shape is OPEN like a
+    // declared one: it says what the keys it lists held when the literal was built, not that
+    // no others exist. Unlike a declared shape it is only a fact about one value at one
+    // point, so it is trusted for reads only while nothing the checker cannot see could
+    // have changed the mapping (see isInferredMappingReadTrusted). Writes are never checked
+    // against it: storing a string under a key that held an int is ordinary LPC.
+    // ---------------------------------------------------------------------------------------
+
+    function isMappingLiteralType(type: Type): type is TypeReference {
+        return isMappingType(type) && !!(getObjectFlags(type) & ObjectFlags.MappingLiteral);
+    }
+
+    function getMappingShape(type: Type): MappingShape | undefined {
+        return isMappingType(type) ? (type as MappingShapedType).mappingShape : undefined;
+    }
+
+    /**
+     * The literal mapping type of `([ K: V ])` stamped with a shape. Cached by what it says, so
+     * the same literal checked twice is one type, and two literals with the same keys and value
+     * types are interchangeable.
+     */
+    function createShapedMappingLiteralType(keyType: Type, valueType: Type, shape: MappingShape): Type {
+        const base = createMappingLiteralType(createMappingType(keyType, valueType));
+        if (!shape.size || !(getObjectFlags(base) & ObjectFlags.Reference)) {
+            return base;
+        }
+        const id = `${base.id}|` + Array.from(shape, ([key, type]) => `${typeof key === "number" ? "#" : "$"}${key}:${type.id}`).join(",");
+        let shaped = shapedMappingLiteralTypes.get(id);
+        if (!shaped) {
+            shaped = cloneTypeReference(base as TypeReference);
+            (shaped as MappingShapedType).mappingShape = shape;
+            shapedMappingLiteralTypes.set(id, shaped);
+        }
+        return shaped;
+    }
+
+    /** The value a literal entry says nothing about: `0`, `({})` and `([])` are placeholders. */
+    function isPlaceholderMappingValue(node: Expression): boolean {
+        node = skipParentheses(node);
+        return isIntLiteral(node) && Number(node.text) === 0 ||
+            isArrayLiteralExpression(node) && !node.elements.length ||
+            node.kind === SyntaxKind.MappingLiteralExpression && !(node as MappingLiteralExpression).elements?.length;
+    }
+
+    /** A mapping literal's key, when it is a literal the shape can name. */
+    function getLiteralMappingKey(node: Expression): string | number | undefined {
+        node = skipParentheses(node);
+        if (isStringLiteral(node)) return node.text;
+        if (isIntLiteral(node)) return Number(node.text);
+        return undefined;
+    }
+
+    /**
+     * One mapping literal type for several: each key takes the union of the types the literals
+     * that list it give it. A literal that does not list a key does not hold it, and reading a
+     * key a mapping does not hold gives 0, which every type admits; writes since are followed
+     * or drop the shape. Several literal types in a union come from branches
+     * (`if (c) m = ([ "a": 1 ]); else m = ([ "b": "x" ]);`); kept as a union, it is no longer
+     * a mapping type at all, and `m.a` or `m += ...` stop working on it.
+     */
+    function mergeMappingLiteralTypes(types: readonly TypeReference[]): Type {
+        const keyType = getUnionType(map(types, t => getTypeArguments(t)[0] ?? anyType));
+        const valueType = getUnionType(map(types, t => getTypeArguments(t)[1] ?? anyType));
+        const shapes = map(types, t => (t as MappingShapedType).mappingShape);
+        if (some(shapes, s => !s?.size)) {
+            return createMappingLiteralType(createMappingType(keyType, valueType));
+        }
+        const merged: MappingShape = new Map();
+        for (const shape of shapes as MappingShape[]) {
+            for (const key of shape.keys()) {
+                if (merged.has(key)) continue;
+                merged.set(key, getUnionType(mapDefined(shapes as MappingShape[], s => s.get(key))));
+            }
+        }
+        return createShapedMappingLiteralType(keyType, valueType, merged);
+    }
+
+    /** `m + n` / `m += n` on two literals: `n`'s entries win where both list a key, as at runtime. */
+    function addMappingLiteralShapes(left: Type, right: Type): Type | undefined {
+        const leftShape = getMappingShape(left);
+        const rightShape = getMappingShape(right);
+        if (!isMappingLiteralType(left) || !leftShape?.size) {
+            return undefined;
+        }
+        const leftArgs = getTypeArguments(left);
+        if (!isMappingLiteralType(right) || !rightShape?.size) {
+            // What `n` holds is unknown, so any listed key may now hold anything.
+            return createMappingLiteralType(createMappingType(leftArgs[0] ?? anyType, leftArgs[1] ?? anyType));
+        }
+        const rightArgs = getTypeArguments(right);
+        const shape: MappingShape = new Map(leftShape);
+        rightShape.forEach((type, key) => shape.set(key, type));
+        return createShapedMappingLiteralType(
+            getUnionType([leftArgs[0] ?? anyType, rightArgs[0] ?? anyType]),
+            getUnionType([leftArgs[1] ?? anyType, rightArgs[1] ?? anyType]),
+            shape);
+    }
+
+    /**
+     * What a read of literal key `key` gives on `objectType` from a shape inferred from a
+     * literal, or undefined when the type has no such shape. A key the shape does not list is
+     * undefined too, so it reads as the mapping's own (`mixed`) value.
+     */
+    function getInferredMappingValueType(objectType: Type, key: string | number): Type | undefined {
+        if (!isMappingLiteralType(objectType)) return undefined;
+        return getMappingShape(objectType)?.get(key);
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // When an inferred shape can be trusted.
+    //
+    // A mapping is shared by reference, so once anything else holds `m` -- a function it was
+    // passed to, a variable or container it was stored in, a closure that uses it -- code this
+    // function cannot see may rewrite its entries. A write through a key the checker cannot
+    // name (`m[k] = v`) may rewrite any of them. Either one is an *event* on a path of keys
+    // below the variable, and a read whose path goes deeper than the event's, at a point the
+    // event may already have happened, goes back to the mapping's own `mixed` values.
+    //
+    // Writes through a named key (`m.hp = x`, `m["hp"] = x`) are not events: control flow
+    // follows them like any assignment. Only locals and parameters read in their own function
+    // are tracked; a global may be changed by any function at all.
+    // ---------------------------------------------------------------------------------------
+
+    interface MappingEscapeEvent {
+        /** Where the event happens, for ordering against a read. */
+        readonly node: Node;
+        /** The keys below the variable whose value escaped ("*" for a key not known). */
+        readonly path: readonly string[];
+        /** How many levels below `path` the escaped value can be changed from: 1 when only its entries leave (`foreach`, `values()`). */
+        readonly depth: number;
+    }
+
+    function getMappingPathKey(access: AccessExpression): string {
+        if (isPropertyAccessExpression(access)) {
+            return isIdentifier(access.name) ? "$" + access.name.text : unknownMappingKey;
+        }
+        const key = getLiteralMappingKey(access.argumentExpression);
+        return key === undefined ? unknownMappingKey : (typeof key === "number" ? "#" : "$") + key;
+    }
+
+    /** The variable (or literal) an access chain starts from, and the keys it goes through. */
+    function getMappingAccessPath(node: Expression): { root: Expression, path: string[] } {
+        const path: string[] = [];
+        while (true) {
+            if (isParenthesizedExpression(node)) {
+                node = node.expression;
+            }
+            else if (isPropertyAccessExpression(node) || isElementAccessExpression(node)) {
+                path.unshift(getMappingPathKey(node));
+                node = node.expression;
+            }
+            else {
+                return { root: node, path };
+            }
+        }
+    }
+
+    function getMappingVariableFunction(symbol: Symbol): Node | undefined {
+        const declaration = symbol.valueDeclaration;
+        if (!declaration || !(isVariableDeclaration(declaration) || isParameter(declaration))) return undefined;
+        return isParameter(declaration) ? declaration.parent : getContainingFunction(declaration);
+    }
+
+    /**
+     * Whether a read through a shape inferred from a literal may use it. The read is `access`,
+     * a named key below a local (or a literal), and nothing that could have changed the
+     * mapping since happened before it.
+     */
+    function isInferredMappingReadTrusted(access: AccessExpression): boolean {
+        // Driver mode has no flow narrowing, so a variable never holds a literal type there;
+        // the one place a literal still reaches a read is directly, as in `([ ... ]).a`.
+        if (getAssignmentTargetKind(access) !== AssignmentKind.None) return false;
+        const { root, path } = getMappingAccessPath(access);
+        if (root.kind === SyntaxKind.MappingLiteralExpression) return true;
+        if (driverTypeChecking || !isIdentifier(root)) return false;
+        const symbol = getResolvedSymbol(root);
+        const fn = symbol && symbol !== unknownSymbol ? getMappingVariableFunction(symbol) : undefined;
+        if (!fn || getContainingFunction(access) !== fn) return false;
+        return !some(getMappingEscapeEvents(fn as FunctionLikeDeclaration, symbol), event =>
+            path.length > event.path.length + event.depth &&
+            every(event.path, (key, i) => key === path[i] || key === unknownMappingKey || path[i] === unknownMappingKey) &&
+            mappingEventMayPrecede(event.node, access, fn));
+    }
+
+    /** Whether `event` may have run by the time `read` runs: it is earlier, or both are in one loop. */
+    function mappingEventMayPrecede(event: Node, read: Node, fn: Node): boolean {
+        if (event.end <= read.pos) return true;
+        for (let node = read.parent; node && node !== fn; node = node.parent) {
+            if (isIterationStatement(node, /*lookInLabeledStatements*/ false) && event.pos >= node.pos && event.end <= node.end) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function getMappingEscapeEvents(fn: FunctionLikeDeclaration, symbol: Symbol): readonly MappingEscapeEvent[] {
+        const fnId = getNodeId(fn);
+        let bySymbol = mappingEscapeEventCache.get(fnId);
+        if (!bySymbol) mappingEscapeEventCache.set(fnId, bySymbol = new Map());
+        const symbolId = getSymbolId(symbol);
+        let events = bySymbol.get(symbolId);
+        if (!events) {
+            const found: MappingEscapeEvent[] = [];
+            const name = symbolName(symbol);
+            const visit = (node: Node): void => {
+                if (isIdentifier(node)) {
+                    if (node.text === name && isPartOfExpression(node) && getResolvedSymbol(node) === symbol) {
+                        collectMappingEscapeEvent(node, fn, found);
+                    }
+                    return;
+                }
+                forEachChild(node, visit);
+            };
+            if (fn.body) visit(fn.body);
+            bySymbol.set(symbolId, events = found);
+        }
+        return events;
+    }
+
+    function isPartOfExpression(node: Identifier): boolean {
+        const parent = node.parent;
+        if (!parent) return false;
+        if ((isVariableDeclaration(parent) || isParameter(parent)) && parent.name === node) return false;
+        if (isPropertyAccessExpression(parent) && parent.name === node) return false;
+        return isExpressionNode(node);
+    }
+
+    function collectMappingEscapeEvent(id: Identifier, fn: Node, events: MappingEscapeEvent[]) {
+        // A closure may run at any later point, and change the mapping when it does.
+        const closure = findAncestor(id.parent, n => n === fn || isFunctionLike(n));
+        if (closure && closure !== fn) {
+            let outermost = closure;
+            for (let n = closure.parent; n && n !== fn; n = n.parent) {
+                if (isFunctionLike(n)) outermost = n;
+            }
+            events.push({ node: outermost, path: emptyArray, depth: 0 });
+            return;
+        }
+
+        // The whole access chain `id.a["b"]` the identifier starts.
+        let top: Expression = id;
+        const path: string[] = [];
+        while (true) {
+            const parent = top.parent;
+            if (isParenthesizedExpression(parent)) {
+                top = parent;
+            }
+            else if ((isPropertyAccessExpression(parent) || isElementAccessExpression(parent)) && parent.expression === top) {
+                path.push(getMappingPathKey(parent));
+                top = parent;
+            }
+            else break;
+        }
+
+        const escape = (node: Node, depth: number, at: readonly string[] = path) => events.push({ node, path: at, depth });
+        // A write the flow cannot follow: through an unknown key, or by reference.
+        const unknownWrite = (node: Node) =>
+            path.length ? escape(node, 0, path.slice(0, -1)) : escape(node, 0, emptyArray);
+
+        // Where the value goes: through parentheses, casts, a conditional's branches and the
+        // operands `&&`, `||` and `??` pass on, it is still the same value.
+        let value: Node = top;
+        while (true) {
+            const parent = value.parent;
+            if (isParenthesizedExpression(parent) || parent.kind === SyntaxKind.CastExpression) {
+                value = parent;
+            }
+            else if (parent.kind === SyntaxKind.ConditionalExpression && (parent as ConditionalExpression).condition !== value) {
+                value = parent;
+            }
+            else if (isBinaryExpression(parent) && parent.right === value && parent.operatorToken.kind === SyntaxKind.CommaToken) {
+                value = parent;
+            }
+            else if (isBinaryExpression(parent) && isLogicalOrCoalescingBinaryOperator(parent.operatorToken.kind)) {
+                value = parent;
+            }
+            else break;
+        }
+
+        const parent = value.parent;
+        switch (parent.kind) {
+            case SyntaxKind.ConditionalExpression: // as the condition
+            case SyntaxKind.IfStatement:
+            case SyntaxKind.WhileStatement:
+            case SyntaxKind.DoWhileStatement:
+            case SyntaxKind.ForStatement:
+            case SyntaxKind.SwitchStatement:
+            case SyntaxKind.CaseClause:
+            case SyntaxKind.ReturnStatement:
+            case SyntaxKind.ExpressionStatement:
+            case SyntaxKind.TemplateSpan:
+                return;
+        }
+        if (isBinaryExpression(parent)) {
+            const operator = parent.operatorToken.kind;
+            if (isAssignmentOperator(operator)) {
+                if (parent.left === value) {
+                    if (value !== top) escape(value, 0);
+                    // `m = x` / `m += x`: flow and the type of `+` follow these. `m.a = x` too.
+                    else if (path.length && last(path) === unknownMappingKey) unknownWrite(value);
+                }
+                else {
+                    escape(value, 0);
+                }
+                return;
+            }
+            switch (operator) {
+                case SyntaxKind.EqualsEqualsToken: case SyntaxKind.ExclamationEqualsToken:
+                case SyntaxKind.LessThanToken: case SyntaxKind.LessThanEqualsToken:
+                case SyntaxKind.GreaterThanToken: case SyntaxKind.GreaterThanEqualsToken:
+                    return;
+            }
+            // `m + n` is a new mapping, but it holds the same nested values.
+            escape(value, 1);
+            return;
+        }
+        if (parent.kind === SyntaxKind.PrefixUnaryExpression || parent.kind === SyntaxKind.PostfixUnaryExpression) {
+            const operator = (parent as PrefixUnaryExpression | PostfixUnaryExpression).operator;
+            if (operator === SyntaxKind.PlusPlusToken || operator === SyntaxKind.MinusMinusToken) {
+                if (value !== top || !path.length) escape(value, 0);
+                else if (last(path) === unknownMappingKey) unknownWrite(value);
+            }
+            return;
+        }
+        if ((isCallExpression(parent) || isNewExpression(parent)) && contains(parent.arguments, value)) {
+            const efun = isCallExpression(parent) ? getCalledEfunName(parent) : undefined;
+            if (efun && mappingInspectingEfuns.has(efun)) return;
+            escape(value, efun && mappingValueSharingEfuns.has(efun) ? 1 : 0);
+            return;
+        }
+        if (isForEachStatement(parent) && parent.expression === value) {
+            escape(value, 1);
+            return;
+        }
+        if (parent.kind === SyntaxKind.ByRefElement) {
+            unknownWrite(value);
+            return;
+        }
+        escape(value, 0);
+    }
+
+    /** The name of the efun a call calls directly, when it does (not a mudlib function of the same name). */
+    function getCalledEfunName(call: CallExpression): string | undefined {
+        if (!isIdentifier(call.expression)) return undefined;
+        const symbol = getResolvedSymbol(call.expression);
+        const declaration = symbol && symbol !== unknownSymbol ? firstOrUndefined(symbol.declarations) : undefined;
+        return declaration && getSourceFileOfNode(declaration).isDefaultLib ? call.expression.text : undefined;
+    }
+
+    /**
+     * The keys to offer after `expression.` or `expression?.` (FluffOS mapping dot access):
+     * a declared or inferred shape's keys, with their types, then every key the code is seen
+     * to give the same mapping -- in a literal assigned to it, or through a named key it reads
+     * or writes -- in the variable's function, or in the files of a global. Suggesting a key
+     * can't cause a wrong error, so unlike a typed read this needs no escape tracking.
+     * Only keys that can follow a `.` are offered: names, and not reserved words.
+     */
+    /** Whether the current driver reserves `name`, so it cannot follow a `.` (FluffOS: `m.while` is a syntax error). */
+    function isReservedWordInDriver(name: string): boolean {
+        const token = stringToToken(name);
+        return token !== undefined && isKeyword(token) && isKeywordInLanguageVariant(token, languageVariant);
+    }
+
+    function getMappingKeyCompletions(expression: Expression): Symbol[] {
+        if (languageVariant !== LanguageVariant.FluffOS) return emptyArray;
+        const type = getTypeOfExpression(expression);
+        if (!(isTypeAny(type) || everyType(type, isMappingType))) return emptyArray;
+
+        const keys = new Map<string, Type>();
+        const add = (key: string | number, keyType: Type) => {
+            if (typeof key !== "string" || !isIdentifierText(key, ScriptTarget.Latest) || isReservedWordInDriver(key)) return;
+            const known = keys.get(key);
+            if (!known || isTypeAny(known)) keys.set(key, keyType);
+        };
+        forEachType(type, t => getMappingShape(t)?.forEach((valueType, key) => add(key, valueType)));
+
+        const { root, path } = getMappingAccessPath(expression);
+        const symbol = isIdentifier(root) ? getResolvedSymbol(root) : undefined;
+        const declaration = symbol && symbol !== unknownSymbol ? symbol.valueDeclaration : undefined;
+        if (symbol && declaration && (isVariableDeclaration(declaration) || isParameter(declaration))) {
+            const name = symbolName(symbol);
+            const completing = expression.parent;
+            // A mapping literal's keys `path` levels down.
+            const addLiteralKeys = (literal: Expression | undefined, at: readonly string[]) => {
+                literal = literal && skipParentheses(literal);
+                if (!literal || literal.kind !== SyntaxKind.MappingLiteralExpression) return;
+                for (const entry of (literal as MappingLiteralExpression).elements ?? emptyArray) {
+                    if (isOmittedExpression(entry)) continue;
+                    const key = getLiteralMappingKey(entry.name);
+                    if (key === undefined) continue;
+                    if (!at.length) add(key, anyType);
+                    else if ((typeof key === "number" ? "#" : "$") + key === at[0]) addLiteralKeys(entry.elements?.[0], at.slice(1));
+                }
+            };
+            if (isVariableDeclaration(declaration)) addLiteralKeys(declaration.initializer, path);
+
+            const visit = (node: Node): void => {
+                if (isIdentifier(node)) {
+                    if (node.text !== name || !isPartOfExpression(node) || getResolvedSymbol(node) !== symbol) return;
+                    // Walk the access chain this use starts, matching it against `path`.
+                    let chain: Expression = node;
+                    let depth = 0;
+                    while (true) {
+                        const parent: Node = chain.parent;
+                        if (isParenthesizedExpression(parent)) { chain = parent; continue; }
+                        if (!((isPropertyAccessExpression(parent) || isElementAccessExpression(parent)) && parent.expression === chain) || parent === completing) break;
+                        const key = getMappingPathKey(parent);
+                        if (depth === path.length) {
+                            if (key !== unknownMappingKey) add(key.slice(1), anyType);
+                            break;
+                        }
+                        if (key !== path[depth] && key !== unknownMappingKey) break;
+                        chain = parent;
+                        depth++;
+                    }
+                    // `m = ([ ... ])` and `m += ([ ... ])`, at this level.
+                    const assignment = walkUpParenthesizedExpressions(chain.parent);
+                    if (depth === path.length && isBinaryExpression(assignment) && assignment.left === chain &&
+                        (assignment.operatorToken.kind === SyntaxKind.EqualsToken || assignment.operatorToken.kind === SyntaxKind.PlusEqualsToken)) {
+                        addLiteralKeys(assignment.right, emptyArray);
+                    }
+                    return;
+                }
+                forEachChild(node, visit);
+            };
+            const fn = getMappingVariableFunction(symbol);
+            if (fn) {
+                visit(fn);
+            }
+            else {
+                // A global: the file that declares it, and the file asking.
+                const declaringFile = getSourceFileOfNode(declaration);
+                visit(declaringFile);
+                const askingFile = getSourceFileOfNode(expression);
+                if (askingFile !== declaringFile) visit(askingFile);
+            }
+        }
+
+        return arrayFrom(keys, ([key, keyType]) => {
+            const symbol = createSymbol(SymbolFlags.Property, key);
+            symbol.links.type = keyType;
+            return symbol;
+        });
+    }
+
     function getTypeFromMappingTypeNode(node: MappingTypeNode): Type {
         const links = getNodeLinks(node);
         if (!links.resolvedType) {
@@ -8442,7 +8939,14 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
         // `([ "a": 1 ])` yields `int` from one entry -- so applying it would check writes
         // against a guess and reject `m["b"] = "x"` on a mapping that is simply dynamic.
         // `createMappingLiteralType` marks those, so they keep resolving to `mixed` as before.
-        if (isMappingType(objectType) && !(getObjectFlags(objectType) & ObjectFlags.MappingLiteral)) {
+        // A literal's own types are not trusted here (a read through an inferred shape is typed
+        // before this, see getTrustedInferredMappingValueType): any key reads `mixed`. Left to
+        // the structural path below, a key of another type than the literal's -- an object key
+        // in a mapping built as `([])` -- was "cannot be used as an index type".
+        if (isMappingType(objectType) && getObjectFlags(objectType) & ObjectFlags.MappingLiteral) {
+            return anyType;
+        }
+        if (isMappingType(objectType)) {
             // A shape names its entries, so a literal key resolves to that entry's own value
             // type; anything else falls back to the union across entries.
             const shape = (objectType as MappingShapedType).mappingShape;
@@ -8766,8 +9270,9 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
             else if (indexType.flags & (TypeFlags.String | TypeFlags.Number)) {
                 error(indexNode, Diagnostics.Type_0_has_no_matching_index_signature_for_type_1, typeToString(objectType), typeToString(indexType));
             }            
-            else if (!isMappingType(originalObjectType)) {
-                // mapping type can accept pretty much anything as the index type
+            else if (!isMappingType(originalObjectType) && !isTypeAny(originalObjectType)) {
+                // mapping type can accept pretty much anything as the index type, and so can a
+                // `mixed` value, which may be a mapping
                 error(indexNode, Diagnostics.Type_0_cannot_be_used_as_an_index_type, typeToString(indexType));
             }
         }
@@ -14255,7 +14760,23 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
         return prop.parent && prop.parent.flags & SymbolFlags.Class ? getDeclaredTypeOfSymbol(getParentOfSymbol(prop)!) as InterfaceType : undefined;
     }
 
-    function getFlowTypeOfAccessExpression(node: ElementAccessExpression | PropertyAccessExpression | QualifiedName, prop: Symbol | undefined, propType: Type, errorNode: Node, checkMode: CheckMode | undefined) {
+    /** The type a read of a literal key gets from a shape inferred from a literal, if the read may trust it. */
+    function getTrustedInferredMappingValueType(node: AccessExpression, objectType: Type, key: string | number): Type | undefined {
+        const type = getInferredMappingValueType(objectType, key);
+        return type && !isTypeAny(type) && isInferredMappingReadTrusted(node) ? type : undefined;
+    }
+
+    /**
+     * A read through an inferred shape starts out as the shape says, but the mapping is
+     * declared `mixed`-valued: a write to the key gives the type written (whatever it is),
+     * and reassigning the variable gives what the new value's shape says, which is what
+     * `inferred` was taken from.
+     */
+    function getFlowTypeOfInferredMappingRead(node: AccessExpression, inferred: Type, errorNode: Node, checkMode: CheckMode | undefined): Type {
+        return getFlowTypeOfAccessExpression(node, /*prop*/ undefined, anyType, errorNode, checkMode, inferred);
+    }
+
+    function getFlowTypeOfAccessExpression(node: ElementAccessExpression | PropertyAccessExpression | QualifiedName, prop: Symbol | undefined, propType: Type, errorNode: Node, checkMode: CheckMode | undefined, initialPropType?: Type) {
         // Only compute control flow type if this is a property access expression that isn't an
         // assignment target, and the referenced property was declared as a variable, property,
         // accessor, or optional method.
@@ -14299,7 +14820,9 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
         ) {
             assumeUninitialized = true;
         }
-        const flowType = getFlowTypeOfReference(node, propType, assumeUninitialized ? getOptionalType(propType) : propType);
+        const flowType = initialPropType
+            ? getFlowTypeOfReference(node, propType, initialPropType, /*flowContainer*/ undefined, /*flowNode*/ undefined, /*prefixAssignmentKeepsInitialType*/ true)
+            : getFlowTypeOfReference(node, propType, assumeUninitialized ? getOptionalType(propType) : propType);
         if (assumeUninitialized && !containsUndefinedType(propType) && containsUndefinedType(flowType)) {
             error(errorNode, Diagnostics.Property_0_is_used_before_being_assigned, symbolToString(prop!)); // TODO: GH#18217
             // Return the declared type to reduce follow-on errors
@@ -16716,9 +17239,17 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
                 accessFlags |= AccessFlags.ExpressionPosition;
             }
         }
+        const literalKey = getLiteralMappingKey(indexExpression);
+        const inferred = literalKey !== undefined && isMappingType(objectType) ? getTrustedInferredMappingValueType(node, objectType, literalKey) : undefined;
+        if (inferred) {
+            return checkIndexedAccessIndexType(getFlowTypeOfInferredMappingRead(node, inferred, indexExpression, checkMode), node);
+        }
         const indexedAccessType = getLpcIndexedAccessType(node, objectType)
             || getIndexedAccessTypeOrUndefined(objectType, effectiveIndexType, accessFlags, node)
-            || errorType;
+            // A mapping holds `mixed` under a key its type does not name. Not an error type:
+            // control flow only narrows a reference declared `mixed`, so `m["k"] = 5` would
+            // otherwise not narrow a later `m["k"]` (it did narrow `m.k`).
+            || (isMappingType(objectType) ? anyType : errorType);
         return checkIndexedAccessIndexType(getFlowTypeOfAccessExpression(node, getNodeLinks(node).resolvedSymbol, indexedAccessType, indexExpression, checkMode), node);
     }
 
@@ -19259,6 +19790,17 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
      * assignment operator a type result means the assignment was checked here too.
      */
     function getDriverOperatorType(operator: SyntaxKind, leftType: Type, rightType: Type, right: Expression): { type: Type, assignmentChecked: boolean } | false | undefined {
+        const result = getDriverOperatorTypeWorker(operator, leftType, rightType, right);
+        // Both drivers type `m + n` on mappings as `m`. Adding to a mapping literal lists the
+        // added literal's keys, or drops the shape when what is added has unknown keys.
+        if (result && (operator === SyntaxKind.PlusToken || operator === SyntaxKind.PlusEqualsToken) && isMappingType(leftType) && (isMappingType(rightType) || isTypeAny(rightType))) {
+            const added = addMappingLiteralShapes(leftType, rightType);
+            if (added) return { ...result, type: added };
+        }
+        return result;
+    }
+
+    function getDriverOperatorTypeWorker(operator: SyntaxKind, leftType: Type, rightType: Type, right: Expression): { type: Type, assignmentChecked: boolean } | false | undefined {
         // LDMud types_binary_or[] and types_binary_or_assignment[] give two lpctypes their union
         // type. The rest of `|` keeps the general rules.
         if (languageVariant === LanguageVariant.LDMud && (operator === SyntaxKind.BarToken || operator === SyntaxKind.BarEqualsToken)
@@ -19476,7 +20018,9 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
                     }
                 } 
                 else if (isMappingType(leftType) && isMappingType(rightType)) {
-                    resultType = leftType;
+                    // Adding two literals lists both sets of keys; adding anything else to a
+                    // literal leaves keys it may have overwritten, so the shape is dropped.
+                    resultType = addMappingLiteralShapes(leftType, rightType) ?? leftType;
                 }
                 // Symbols are not allowed at all in arithmetic expressions
                 // if (resultType) {// && !checkForDisallowedESSymbolOperand(operator)) {
@@ -23806,7 +24350,10 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
                     // known reads as `([ string: int ])`, not as a bare `mapping` that throws
                     // away everything the annotation said. An uninstantiated `mapping` still
                     // prints as itself.
-                    const shape = (type as MappingShapedType).mappingShape;
+                    const fullShape = (type as MappingShapedType).mappingShape;
+                    // A shape inferred from a big literal (a data table) would fill the hover;
+                    // its key and value types say what matters. A declared shape is shown whole.
+                    const shape = fullShape && getObjectFlags(type) & ObjectFlags.MappingLiteral && fullShape.size > maxDisplayedInferredShapeEntries ? undefined : fullShape;
                     // `([ mixed: mixed ])` says no more than `mapping` does, and it is what an
                     // empty `([])` infers, so a variable holding one reads as it was declared.
                     const saysNothing = !shape && every(typeArguments, t => !!(t.flags & TypeFlags.Any));
@@ -27774,6 +28321,18 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
                         includes & TypeFlags.IncludesError ? errorType : anyType :
                     unknownType;
             }
+            if (includes & TypeFlags.Object) {
+                const literals = filter(typeSet, isMappingLiteralType);
+                if (literals.length > 1) {
+                    const merged = mergeMappingLiteralTypes(literals);
+                    typeSet = filter(typeSet, t => !isMappingLiteralType(t));
+                    if (!typeSet.length) {
+                        return merged;
+                    }
+                    const index = binarySearch(typeSet, merged, getTypeId, compareValues);
+                    if (index < 0) typeSet.splice(~index, 0, merged);
+                }
+            }
             if (includes & TypeFlags.Undefined) {
                 // If type set contains both undefinedType and missingType, remove missingType
                 if (typeSet.length >= 2 && typeSet[0] === undefinedType && typeSet[1] === missingType) {
@@ -27999,6 +28558,10 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
         // and rejects it.
         const isOptionalAccess = !!(node.flags & NodeFlags.OptionalChain);
         if (languageVariant === LanguageVariant.FluffOS && isMappingType(leftType)) {
+            const inferred = isPropertyAccessExpression(node) ? getTrustedInferredMappingValueType(node, leftType, right.text) : undefined;
+            if (inferred) {
+                return getFlowTypeOfInferredMappingRead(node as PropertyAccessExpression, inferred, right, checkMode);
+            }
             const valueType = getIndexedAccessTypeOrUndefined(leftType, getStringLiteralType(right.text), AccessFlags.ExpressionPosition, /*accessNode*/ undefined) ?? anyType;
             return getFlowTypeOfAccessExpression(node, /*prop*/ undefined, valueType, right, checkMode);
         }
@@ -33735,7 +34298,13 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
     }
 
 
-    function getFlowTypeOfReference(reference: Node, declaredType: Type, initialType = declaredType, flowContainer?: Node, flowNode = tryCast(reference, canHaveFlowNode)?.flowNode) {
+    /**
+     * @param prefixAssignmentKeepsInitialType When an assignment to a prefix of the reference
+     * (`m = ...` for `m.a`) is reached, the reference has `initialType` rather than its declared
+     * type. For a read through a shape inferred from a literal, where `initialType` was taken
+     * from the value the prefix holds at the read.
+     */
+    function getFlowTypeOfReference(reference: Node, declaredType: Type, initialType = declaredType, flowContainer?: Node, flowNode = tryCast(reference, canHaveFlowNode)?.flowNode, prefixAssignmentKeepsInitialType = false) {
         let key: string | undefined;
         let isKeySet = false;
         let flowDepth = 0;
@@ -33894,7 +34463,16 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
                 }
                 if (getAssignmentTargetKind(node) === AssignmentKind.Compound) {
                     const flowType = getTypeAtFlowNode(flow.antecedent);
-                    return createFlowType(getBaseTypeOfLiteralType(getTypeFromFlowType(flowType)), isIncomplete(flowType));
+                    // `m += n` on a mapping literal adds `n`'s keys to the shape, or drops the
+                    // shape when `n`'s keys are unknown, as `m + n` does.
+                    const assignment = walkUpParenthesizedExpressions(node.parent);
+                    const before = getTypeFromFlowType(flowType);
+                    if (isMappingLiteralType(before) && isBinaryExpression(assignment) && assignment.operatorToken.kind === SyntaxKind.PlusEqualsToken) {
+                        const rightType = getTypeOfExpression(assignment.right);
+                        const added = isMappingType(rightType) ? addMappingLiteralShapes(before, rightType) : undefined;
+                        if (added) return createFlowType(added, isIncomplete(flowType));
+                    }
+                    return createFlowType(getBaseTypeOfLiteralType(before), isIncomplete(flowType));
                 }
                 // A `function`-typed variable acts like auto too. The driver has no closure
                 // subtyping -- every closure is just `function` -- so the declared type says
@@ -33985,7 +34563,7 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
                 //         return getTypeAtFlowNode(flow.antecedent);
                 //     }
                 // }
-                return declaredType;
+                return prefixAssignmentKeepsInitialType ? initialType : declaredType;
             }
             // for (const _ in ref) acts as a nonnull on ref
             if (

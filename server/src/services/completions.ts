@@ -3480,6 +3480,19 @@ function getCompletionData(
                 addTypeProperties(type.getNonNullableType(), /*insertAwait*/ false, /*insertQuestionDot*/ false);
             }
         }
+
+        // FluffOS mapping dot access: `m.` and `m?.` offer the mapping's known keys. Any other
+        // key is valid too, so this is also a place to type a new name.
+        if (
+            sourceFile.languageVariant === LanguageVariant.FluffOS && !isTypeLocation && isExpression(node) &&
+            (contextToken?.kind === SyntaxKind.DotToken || contextToken?.kind === SyntaxKind.QuestionDotToken)
+        ) {
+            const keys = typeChecker.getMappingKeyCompletions(node);
+            if (keys.length) {
+                isNewIdentifierLocation = true;
+                symbols.push(...keys);
+            }
+        }
     }
 
     function addTypeProperties(type: Type, insertAwait: boolean, insertQuestionDot: boolean): void {

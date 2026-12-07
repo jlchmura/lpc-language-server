@@ -26,7 +26,7 @@ describe("hover on a mapping holding an empty literal", () => {
     });
 
     it("still shows what a literal with entries holds", () => {
-        expect(hover(`void f(string l) { mapping m = ([ "a": 1 ]); m[l]; }`, "m[l]")).toBe("(local var)  ([ string: int ]) m");
+        expect(hover(`void f(string l) { mapping m = ([ "a": 1 ]); m[l]; }`, "m[l]")).toBe("(local var)  ([ \"a\": int ]) m");
     });
 
     it("still shows a key type that was written down", () => {

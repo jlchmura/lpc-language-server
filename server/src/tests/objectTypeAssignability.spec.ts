@@ -25,7 +25,7 @@ describe.each(drivers)("an object parameter or variable (%s)", (_name, driverTyp
             ["a string literal", `foo("x");`, "string"],
             ["an int", `foo(5);`, "5"],
             ["an array", `foo(({ 1 }));`, "int*"],
-            ["a mapping", `foo(([ "a": 1 ]));`, "([ string: int ])"],
+            ["a mapping", `foo(([ "a": 1 ]));`, `([ "a": int ])`],
             ["a closure", `foo((: 1 :));`, "function()"],
         ])("rejects %s as an argument", (_label, call, typeText) => {
             const diags = diagnosticsFor(`void foo(object o) {}\nvoid test() { ${call} }`);

@@ -164,6 +164,12 @@ export interface TypeChecker {
 
     /** @internal */
     getTypeOfPropertyAccessExpr(node: PropertyAccessExpression): Type;
+    /**
+     * @internal
+     * Keys to offer after `node.` when `node` is a FluffOS mapping, as property symbols typed
+     * with what is known of their values.
+     */
+    getMappingKeyCompletions(node: Expression): Symbol[];
 
     /** @internal */ isDeclarationVisible(node: Declaration /*| AnyImportSyntax*/): boolean;
     /**

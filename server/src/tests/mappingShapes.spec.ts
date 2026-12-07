@@ -68,9 +68,11 @@ describe("a mapping shape", () => {
         expect(diagnosticsOf(src)).toEqual(["Type 'int' is not assignable to type 'string'."]);
     });
 
-    it("leaves a bare mapping dynamic after a literal initializer", () => {
-        const src = `void f() {\n    mapping m = ([ "one": 1 ]);\n    string a = m.one;\n    m.two = "x";\n}\n`;
-        expect(diagnosticsOf(src)).toEqual([]);
+    it("types a bare mapping's reads from its literal initializer, and leaves its writes free", () => {
+        // The literal's shape is inferred (see mappingLiteralInference.spec.ts); a declared
+        // shape is not involved, and storing a new type under a key is ordinary LPC.
+        const src = `void f() {\n    mapping m = ([ "one": 1 ]);\n    string a = m.one;\n    m.two = "x";\n    m.one = "y";\n}\n`;
+        expect(diagnosticsOf(src)).toEqual(["Type 'int' is not assignable to type 'string'."]);
     });
 
     it("gives a computed key the union of the listed values", () => {
@@ -144,8 +146,8 @@ describe("a mapping shape", () => {
     it("still rejects a mismatched key or value", () => {
         const src = `/**\n * @type {([ "hp": int ])}\n */\nmapping m;\nvoid f() { m = ([ "hp": "x" ]); m = ([ 1: 2 ]); }\n`;
         expect(diagnosticsOf(src)).toEqual([
-            "Type '([ string: string ])' is not assignable to type '([ \"hp\": int ])'.   Type 'string' is not assignable to type 'int'.",
-            "Type '([ int: int ])' is not assignable to type '([ \"hp\": int ])'.   Type 'int' is not assignable to type 'string'.",
+            "Type '([ \"hp\": string ])' is not assignable to type '([ \"hp\": int ])'.   Type 'string' is not assignable to type 'int'.",
+            "Type '([ 1: int ])' is not assignable to type '([ \"hp\": int ])'.   Type 'int' is not assignable to type 'string'.",
         ]);
     });
 

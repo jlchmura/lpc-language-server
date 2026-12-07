@@ -22,6 +22,7 @@ export const Diagnostics = {
     _0_in_the_1_format_fails_at_runtime_in_2_Colon_3: diag(9091, DiagnosticCategory.Error, "_0_in_the_1_format_fails_at_runtime_in_2_Colon_3_9091", "'{0}' in the {1} format fails at runtime in {2}: \"{3}\""),
     Redeclaration_of_function_0_a_prototype_must_come_before_the_function_s_definition: diag(9092, DiagnosticCategory.Error, "Redeclaration_of_function_0_a_prototype_must_come_before_the_function_s_definition_9092", "Redeclaration of function '{0}': a prototype must come before the function's definition."),
     Redefinition_of_0_loses_varargs_modifier: diag(9093, DiagnosticCategory.Warning, "Redefinition_of_0_loses_varargs_modifier_9093", "Redefinition of '{0}' loses 'varargs' modifier."),
+    _0_must_be_followed_directly_by_a_key_name_or_Open_bracket: diag(9094, DiagnosticCategory.Error, "_0_must_be_followed_directly_by_a_key_name_or_Open_bracket_9094", "'{0}' must be followed directly by a key name or '['."),
     Pragma_directive_requires_at_least_one_argument: diag(9009, DiagnosticCategory.Error, "Pragma_directive_requires_at_least_one_argument_9009", "#pragma directive requires at least one argument."),
     Unexpected_endIf_directive: diag(9010, DiagnosticCategory.Error, "Unexpected_endIf_directive_9010", "Unexpected #endIf directive."),
     Catch_expression_modifier_expected: diag(9011, DiagnosticCategory.Error, "Catch_expression_modifier_expected_9011", "Catch expression modifier expected."),
