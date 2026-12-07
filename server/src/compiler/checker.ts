@@ -2750,7 +2750,11 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
             }
         }
         popContextualType();
-        const finalKeyType = getReducedType(getUnionType(keyTypes, UnionReduction.Subtype));
+        // An empty `([])` has no keys to take a type from. A union of nothing is `never`,
+        // which claims the mapping can hold no key at all; say what the value side says
+        // instead -- nothing is known yet.
+        const finalKeyType = keyTypes.length ? getReducedType(getUnionType(keyTypes, UnionReduction.Subtype)) :
+            strictNullChecks ? implicitNeverType : autoType;
         const finalElementTypes: Type = elementTypes.length > 1 ? createArrayType(getUnionType(elementTypes.map(types => getReducedType(getUnionType(types, UnionReduction.Subtype))))) :
             elementTypes.length === 1 ? getReducedType(getUnionType(elementTypes[0], UnionReduction.Subtype)) :
             strictNullChecks ? implicitNeverType : autoType;
@@ -23794,8 +23798,11 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
                     // known reads as `([ string: int ])`, not as a bare `mapping` that throws
                     // away everything the annotation said. An uninstantiated `mapping` still
                     // prints as itself.
-                    if (typeArguments.length > 1) {
-                        const shape = (type as MappingShapedType).mappingShape;
+                    const shape = (type as MappingShapedType).mappingShape;
+                    // `([ mixed: mixed ])` says no more than `mapping` does, and it is what an
+                    // empty `([])` infers, so a variable holding one reads as it was declared.
+                    const saysNothing = !shape && every(typeArguments, t => !!(t.flags & TypeFlags.Any));
+                    if (typeArguments.length > 1 && !saysNothing) {
                         const entries = shape
                             ? Array.from(shape, ([key, value]) => factory.createMappingTypeEntryNode(
                                 factory.createLiteralTypeNode(typeof key === "number" ? factory.createIntLiteral(key) : factory.createStringLiteral(key)),
