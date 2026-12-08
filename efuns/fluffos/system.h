@@ -65,7 +65,10 @@ int time( void );
  *
  * Note:
  * - you have to overwrite the previous cert/key file on disk before calling this function.
- * - reloading TLS for websocket port is not currently supported.
+ * - works for both telnet/stream TLS ports and websocket TLS (`wss`)
+ * ports. New connections pick up the fresh cert; existing sessions
+ * keep the old context until they reconnect. A websocket port
+ * without TLS still errors.
  *
  */
 void sys_reload_tls ( int port_index );
@@ -111,6 +114,11 @@ string strftime( string fmt, int time );
  * with  exec(),  the  way to make it secure is to add a simul_efun of the
  * same name which does the appropriate security checks.  Be sure  to  set
  * valid_override(4) up (in master.c) to protect against efun::shutdown().
+ *
+ * Before exiting, the driver waits for asynchronous requests still in
+ * progress (async_read(), async_write(), async_getdir(), async_db_exec())
+ * and delivers their results, for up to 10 seconds; requests still running
+ * after that are reported in the debug log and abandoned.
  *
  */
 varargs void shutdown( int how );
@@ -172,6 +180,13 @@ void replace_program( string str );
  * cally left lingering when a global variable in  more  than  one  object
  * contains  a  pointer  to it, and the object gets destructed.  This efun
  * returns the number of destructed objects encountered in variables.
+ *
+ * The driver also runs this walk on its own every 30 to 60 seconds. By
+ * default that automatic walk covers every object in one go, which holds
+ * the game for as long as the walk takes. The 'reclaim slice budget'
+ * runtime option (see the driver config) spreads the automatic walk over
+ * several turns of the event loop instead. A call to reclaim_objects()
+ * always walks every object at once.
  *
  */
 int reclaim_objects( void );

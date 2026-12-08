@@ -64,6 +64,7 @@ object __LS__Promise;
 #include "floats.h"
 #include "functions.h" 
 #include "general.h"
+#include "hooks.h"
 #include "interactive.h"
 #include "internals.h"
 #include "jsbridge.h"

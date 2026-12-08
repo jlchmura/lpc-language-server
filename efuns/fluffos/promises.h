@@ -43,21 +43,26 @@ promise promise_create();
  * If 'value' is itself a promise, 'p' adopts its eventual state instead of
  * fulfilling immediately (flattening): 'p' stays pending until 'value'
  * settles, then settles the same way. Resolving a promise with itself is
- * an error.
- *
- * DRIVER NOTE (not in the FluffOS docs; reported as fluffos#1388):
- * that holds for a DIRECT
- * promise_resolve(p, p), which errors. When the cycle arrives indirectly --
+ * an error when the cycle is a direct promise_resolve(p, p) -- that call
+ * errors before anything is allocated. When the cycle arrives indirectly --
  * a promise_then() handler returning the very promise its result settles,
  * or an `async` body returning its own promise -- there is no call to fail,
- * and 'p' rejects with PROMISE_REASON_SELF_RESOLVED, the string
- * "*promise resolved with itself", instead.
+ * and 'p' rejects with PROMISE_REASON_SELF_RESOLVED
+ * ("*promise resolved with itself") instead.
  *
  * It is an error to settle a promise that is already settled -- including
  * one whose fate is already committed to a pending adoption: after
  * promise_resolve(p, q) with 'q' still pending, a second
  * promise_resolve(p, ...) or promise_reject(p, ...) errors even though 'p'
  * itself has not settled yet.
+ *
+ * The driver follows the same rule for the promises it settles that you
+ * can also hold: the timer promise from call_out(delay), the promise forms
+ * of async_read()/async_write()/async_getdir(), promise_then()'s chained
+ * promise and a combinator's result (promise_all() and friends). Whatever
+ * settles or commits such a promise first wins; a later result from the
+ * driver is dropped. A rejection dropped that way because the promise was
+ * committed to an adoption is logged as "Discarded promise rejection".
  *
  * It is likewise an error to settle the promise an `async` function
  * returned -- that promise is the function body's result channel. The
@@ -72,22 +77,19 @@ varargs void promise_resolve( promise p, void | mixed value );
 /**
  * promise_reject() - reject a pending promise
  *
- * Rejects the pending promise 'p' with 'reason' (0 if omitted). Rejection
+ * Rejects the pending promise 'p' with 'reason'. Omitting 'reason' does
+ * not reject with 0 -- the driver substitutes PROMISE_REASON_NO_REASON
+ * ("*promise rejected"), so that a bare reject is never falsy: `acatch`
+ * signals failure by yielding the reason and success by yielding 0, so a
+ * falsy reason would read as success. An explicitly falsy reason
+ * (promise_reject(p, 0)) is still the caller's choice, and still
+ * ambiguous -- promise_status() is the unambiguous test. Rejection
  * handlers attached with promise_then()/promise_catch() run from the
  * microtask drain -- never synchronously from this call, but still within
- * the same gametick; an `await` suspended on 'p' raises 'reason' as an
+ * the same gametick. An `await` suspended on 'p' raises 'reason' as an
  * error at the await point (catchable with `acatch`).
  *
- * DRIVER NOTE (not in the FluffOS docs; reported as fluffos#1387):
- * omitting 'reason' does NOT reject
- * with 0. The driver substitutes PROMISE_REASON_NO_REASON, the string
- * "*promise rejected", so a bare reject is never falsy -- `acatch`, like
- * `catch`, signals failure by yielding the reason and success by yielding
- * 0, so `mixed err = acatch(await p); if (err)` would take the SUCCESS
- * branch on a real rejection. An explicitly falsy reason,
- * promise_reject(p, 0), is still the caller's choice and still ambiguous;
- * promise_status() is the unambiguous test. Rejecting a promise with
- * ITSELF is likewise an error, which their docs do not mention either.
+ * It is an error to reject a promise with itself (promise_reject(p, p)).
  *
  * It is an error to settle a promise that is already settled, or one whose
  * fate is already committed to a pending adoption, or the promise an
@@ -137,6 +139,11 @@ varargs void promise_reject( promise p, void | mixed reason );
  *
  * An error inside a handler rejects the chained promise with the error
  * text (reported like a caught error).
+ *
+ * The chained promise can also be settled directly, e.g. rejected by a
+ * timeout, or resolved with another promise. Whichever settles or commits
+ * it first wins: the handler's later result (or a passed-through state) is
+ * then dropped -- see promise_resolve().
  *
  * Attaching ERRORS when the microtask drain is already saturated -- more
  * than "max pending promise deliveries" settlements queued and not yet
@@ -512,10 +519,106 @@ int promise_cancel( promise p );
  * Unrelated to the async_read()/async_write() family from the async
  * package, which offloads file and database I/O to worker threads.
  *
- * @see call_out_info, promise_status, promise_then
+ * @see async_yield, call_out_info, promise_info, promise_status, promise_then
  */
 mapping *async_info();
 mapping async_info( int stats );
+
+/**
+ * promise_info() - list the pending promises and the objects that created them
+ *
+ * Returns one mapping per pending promise, oldest first. Each entry has:
+ *
+ * ```
+ * "object"  object  the object that created the promise
+ * "kind"    string  what created it (see below)
+ * "age"     int     seconds since it was created
+ * ```
+ *
+ * This is the promise counterpart of call_out_info(): each object answers
+ * for the pending work it started. An object's clean_up() can use it to
+ * stay loaded while it has promises outstanding, the same way it would for
+ * pending call_outs.
+ *
+ * The creator is the object whose code was running when the promise was
+ * made, not whichever object ends up holding it. A promise returned by
+ * `daemon->request()` belongs to the daemon. A promise_then() handler
+ * attached to it creates a second, chained promise, and that one belongs
+ * to the object that called promise_then() -- so a callback chain is
+ * listed under the object waiting on it, even when nothing holds the
+ * chained promise and nothing awaits it.
+ *
+ * A promise is listed from its creation until it settles (fulfilled,
+ * rejected or cancelled) or until its last reference is dropped, whichever
+ * comes first. Two cases stay listed longer than they may appear to:
+ *
+ * - A promise resolved with another promise that is still pending is
+ * itself still pending. It stays listed until the promise it adopted
+ * settles and that result has been delivered to it.
+ * - An async function cancelled with promise_cancel() stays listed until
+ * the cancellation reaches it at its next `await`.
+ *
+ * A promise the driver itself keeps alive stays listed even when the
+ * mudlib discarded the value: the result of external_run(), or of
+ * external_start() called without callbacks, is listed until the process
+ * exits.
+ *
+ * Like call_out_info(), this is a listing only. No entry contains the
+ * promise itself, so promise_info() gives no object the means to settle
+ * or chain onto another object's promise.
+ *
+ * "kind" is one of the PROMISE_KIND_* strings from <promise.h>:
+ *
+ * ```
+ * PROMISE_KIND_CREATE      "create"      promise_create()
+ * PROMISE_KIND_THEN        "then"        promise_then(), promise_catch()
+ * PROMISE_KIND_ASYNC       "async"       the result of an async function
+ * PROMISE_KIND_COMBINATOR  "combinator"  promise_all(), promise_any(),
+ *                                        promise_race(),
+ *                                        promise_all_settled()
+ * PROMISE_KIND_CALL_OUT    "call_out"    call_out(delay),
+ *                                        call_out_walltime(delay)
+ * PROMISE_KIND_YIELD       "yield"       async_yield()
+ * PROMISE_KIND_IO          "io"          the promise forms of
+ *                                        async_read(), async_write(),
+ *                                        async_getdir() and
+ *                                        async_db_exec()
+ * PROMISE_KIND_EXTERNAL    "external"    external_run(), and
+ *                                        external_start() called
+ *                                        without callbacks
+ * ```
+ *
+ * Two kinds are also visible elsewhere. A suspended async function is in
+ * async_info() as well as here under "async", and a call_out(delay) timer
+ * is in call_out_info() as well as here under "call_out". An async
+ * function that returns without ever suspending has settled its promise by
+ * the time the call returns, so it is never listed.
+ *
+ * The promises of a destructed object are not listed. They are otherwise
+ * untouched: still pending, and still settleable by whoever holds them.
+ *
+ * A promise that is kept referenced but never settled is listed for as
+ * long as it exists. "age" is there so a caller can stop counting a
+ * promise that has been pending longer than its work could take.
+ *
+ * ```c
+ * #include <promise.h>
+ *
+ * // in clean_up(): stay loaded while this object has promise work pending
+ * // that call_out_info() and async_info() do not already report
+ * int has_pending_promises() {
+ *     return sizeof(filter(promise_info(), function(mapping info) {
+ *         return info["object"] == this_object() &&
+ *                info["kind"] != PROMISE_KIND_ASYNC &&
+ *                info["kind"] != PROMISE_KIND_CALL_OUT &&
+ *                info["age"] < 300;
+ *     }));
+ * }
+ * ```
+ *
+ * @see async_info, call_out_info, promise_create, promise_then, promise_status
+ */
+mapping *promise_info();
 
 /**
  * async_yield() - give the event loop a turn from inside an async function

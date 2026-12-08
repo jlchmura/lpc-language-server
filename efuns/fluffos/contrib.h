@@ -9,6 +9,104 @@
 string zonetime(string timezone, int timestamp);
 
 /**
+ * zone_offset() - a timezone's offset from UTC at a given time
+ *
+ * Returns the number of seconds 'timezone' is ahead of UTC at
+ * 'timestamp'. Zones east of UTC are positive and zones west of it are
+ * negative. Daylight saving time is included, so the same zone can
+ * return different offsets for different timestamps.
+ *
+ * 'timezone' is a name from the system's zone database, such as
+ * "Asia/Kolkata", or any other value the system accepts in the TZ
+ * environment variable. 'timestamp' is in seconds since the epoch, as
+ * returned by time().
+ *
+ * ```c
+ * zone_offset("Asia/Kolkata", 1640995200)      // 19800  (+05:30)
+ * zone_offset("America/New_York", 1640995200)  // -18000 (-05:00)
+ * zone_offset("America/New_York", 1656633600)  // -14400 (-04:00, DST)
+ * zone_offset("UTC", 1640995200)               // 0
+ * ```
+ *
+ * Adding the result to 'timestamp' gives a value that reads as the
+ * zone's local time when it is formatted as UTC.
+ *
+ * UNKNOWN ZONES AND TIMES
+ *
+ * A name the system does not recognize is not an error. Linux treats
+ * it as UTC and the result is 0, so a misspelled name such as
+ * "Asia/Kolkatta" returns 0 without complaint. Check a name against
+ * zone_names() to tell the two cases apart.
+ *
+ * A 'timestamp' the system's C library cannot convert raises an error.
+ * Which timestamps those are depends on the system: Windows rejects
+ * times before 1970, where Linux accepts them.
+ *
+ * SYSTEMS WITHOUT ZONE DATA
+ *
+ * The offset comes from the system's zone database. Where that database
+ * is missing, zone names are not recognized and the result does not
+ * describe the named zone:
+ *
+ * - On Linux systems with no zone database installed (such as an Alpine
+ * image without the tzdata package), every named zone is treated as
+ * UTC and the result is 0.
+ * - On Windows there is no zone database. Only POSIX-style values such
+ * as "EST5EDT" give a meaningful result. A zone name such as
+ * "Asia/Kolkata" returns 0 for a winter timestamp and 3600 for a
+ * summer one, whatever the zone.
+ * - In the WebAssembly build, the zone argument is ignored. The result
+ * is the offset of the host's local timezone for every zone,
+ * including "UTC".
+ *
+ * zone_names() returns an empty array on these systems, which a mudlib
+ * can use to detect them.
+ *
+ * @see zone_names, zonetime, is_daylight_savings_time, time
+ */
+int zone_offset(string timezone, int timestamp);
+
+/**
+ * zone_names() - list the timezone names the system knows
+ *
+ * Returns the name of every timezone in the system's zone database, in
+ * sorted order. Each name can be passed to zone_offset(), zonetime() and
+ * is_daylight_savings_time().
+ *
+ * The list is everything the system holds:
+ *
+ * - region names such as "America/New_York" and
+ * "America/Argentina/Buenos_Aires";
+ * - alias names such as "Asia/Calcutta", which the database keeps for
+ * zones that have been renamed;
+ * - single-word names such as "UTC", "GMT" and "EST5EDT", and the fixed
+ * offsets under "Etc/".
+ *
+ * A mudlib that wants only the region names can filter the result:
+ *
+ * ```c
+ * string *regions = filter(zone_names(), (: strsrch($1, "/") != -1 :));
+ * ```
+ *
+ * The names are read from the directory named by the TZDIR environment
+ * variable, or from /usr/share/zoneinfo when TZDIR is not set. The
+ * result has at most `maximum array size` elements.
+ *
+ * Entries that cannot be read, such as a broken link, are left out; the
+ * rest of the list is still returned.
+ *
+ * SYSTEMS WITHOUT ZONE DATA
+ *
+ * Returns an empty array when the system has no zone database. This is
+ * the case on Windows, in the WebAssembly build, and on Linux systems
+ * where the database is not installed (such as an Alpine image without
+ * the tzdata package).
+ *
+ * @see zone_offset, zonetime, is_daylight_savings_time
+ */
+string *zone_names();
+
+/**
  * variables - returns array of global variable names
  *
  * int == 0:
@@ -299,7 +397,12 @@ int remove_get_char(object interactive);
 /**
  * remove_charmode() - switches interactive object into linemode
  *
- * switches interactive object into linemode
+ * switches interactive object into linemode: the client is told to stop
+ * sending one keystroke at a time (telnet), and input already typed ahead
+ * is kept and read as line input from then on (a backspace in it erases
+ * the character before it, as it would have in line mode). If a whole
+ * line is already waiting, it is processed next -- as a command, or by a
+ * pending input_to()/get_char() callback, like any line typed.
  *
  * returns -1 if argument missing
  * -2 in case of error (object destroyed or not interactive)
@@ -402,8 +505,87 @@ mapping program_info(void | object ob);
  * 'a red house' -> 'red houses'
  * 'a sack of rice' -> 'sacks of rice'
  *
+ * Only the last word before any " of " is pluralized. It is checked
+ * against a table of exceptions (child -> children, sheep -> sheep, ...)
+ * before the general suffix rules apply. The mudlib can add to or override
+ * that table with update_pluralize().
+ *
+ * A last word of one letter is treated as a letter or a label and takes
+ * 's, whatever its case: "rune f" -> "rune f's", "vitamin C" ->
+ * "vitamin C's". An entry in the exception table for that letter takes
+ * precedence.
+ *
+ * @see query_num, update_pluralize
  */
 string pluralize(string str);
+
+/**
+ * update_pluralize() - add, replace or remove exceptions used by pluralize()
+ *
+ * pluralize() checks the last word of its argument against a table of
+ * exceptions before it falls back to its suffix rules ("-y" -> "-ies",
+ * "-us" -> "-i", and so on). The table always holds the driver's built-in
+ * exceptions (child -> children, goose -> geese, sheep -> sheep, ...).
+ * update_pluralize() adds entries to it from LPC.
+ *
+ * The entries added from LPC are kept as a separate layer on top of the
+ * built-ins. An LPC entry for a word that also has a built-in entry wins,
+ * and removing that LPC entry brings the built-in back.
+ *
+ * - `update_pluralize(mapping words)` replaces the whole LPC layer with
+ * the mapping's word : plural pairs. Every key and value must be a string.
+ * `update_pluralize(([]))` removes every LPC entry and leaves only the
+ * built-ins.
+ * - `update_pluralize(string word, string plural)` adds one entry, or
+ * replaces the LPC entry for that word.
+ * - `update_pluralize(string word)` removes the LPC entry for that word.
+ * Removing a word that has no LPC entry does nothing.
+ *
+ * Words are matched ASCII case-insensitively: A-Z are lowercased before a
+ * word is stored or looked up, and other bytes, including non-ASCII
+ * letters, are compared as they are. Plurals are lowercased the same way.
+ * The word and its plural are each at most 64 bytes, and the word cannot
+ * contain a space: pluralize() only looks up the part after the last
+ * space, so a word with one in it could never match. An empty word or
+ * plural is an error, and so is a mapping with two keys that lowercase to
+ * the same word but give different plurals.
+ *
+ * An entry is stored as "drop this many bytes from the end, then append
+ * these", worked out from the longest prefix the word and its plural
+ * share. octopus -> octopodes shares "octop", so it is stored as "drop 2,
+ * append 'odes'". pluralize() applies that to the word as the caller wrote
+ * it, so the caller's capitalization of the shared part survives:
+ *
+ * ```c
+ * update_pluralize("octopus", "octopodes");
+ * pluralize("Octopus");                  // "Octopodes"
+ * pluralize("a large octopus of doom");  // "large octopodes of doom"
+ * ```
+ *
+ * Every call is first passed to the master apply valid_pluralize(). If it
+ * denies the call, or the master does not define it, update_pluralize()
+ * raises an error and the table is unchanged. A mapping argument is read
+ * after valid_pluralize() returns, so changes the master makes to it are
+ * what get stored. If any entry is invalid, the call raises an error and
+ * the LPC layer is left as it was.
+ *
+ * Every pluralize() call uses the same table, including calls that
+ * conjugate a verb (smile -> smiles), so an entry applies to verbs as well
+ * as nouns. A word that is both gets one answer for both: adding
+ * cow -> kine for cattle also turns the verb "cow" (to intimidate) into
+ * "kine". The built-in table already has such words: die -> dice,
+ * foot -> feet, index -> indices, staff -> staves, and fish -> fish.
+ *
+ * The table lives in driver memory and is shared by every object. The
+ * entries added from LPC are gone after the driver restarts, so a mudlib
+ * that uses them adds them again during boot, for example from the master
+ * object's create().
+ *
+ * @see pluralize
+ */
+void update_pluralize(mapping words);
+void update_pluralize(string word, string plural);
+void update_pluralize(string word);
 
 /**
  * num_classes - returns the number of classes used by object
