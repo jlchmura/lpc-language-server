@@ -3,8 +3,13 @@
 /**
  * trim() - Remove leading and trailing whitespaces
  *
- * Remove all leading and trailing whitespace (or other characters 'ch')
- * from the string 'str' and return a new string.
+ * Remove all leading and trailing whitespace (or other characters in
+ * 'ch') from the string 'str' and return a new string.
+ *
+ * The optional second argument is a set of Unicode characters, not a
+ * set of raw bytes. `trim("《三字经》", "　")` leaves the title intact
+ * -- U+3000 and U+300A share a UTF-8 prefix, but they are different
+ * characters.
  *
  */
 string trim( string str );
@@ -306,8 +311,11 @@ string set_bit( string str, int n );
 /**
  * rtrim() - Remove trailing whitespaces (and others)
  *
- * Remove all trailing whitespace (or other characters 'ch') from the
+ * Remove all trailing whitespace (or other characters in 'ch') from the
  * string 'str' and return a new string.
+ *
+ * The optional second argument is a set of Unicode characters, not a
+ * set of raw bytes. See trim().
  *
  */
 string rtrim( string str );
@@ -344,9 +352,9 @@ string rtrim( string str, string ch);
  * E.g., replace_string("xyxxy", "x", "z", 2, 3) returns "xyzzy".
  *
  */
-string replace_string( str, pattern, replace );
-string replace_string( str, pattern, replace, max );
-string replace_string( str, pattern, replace, first, last );
+string replace_string( string str, string pattern, string replace );
+string replace_string( string str, string pattern, string replace, int max );
+string replace_string( string str, string pattern, string replace, int first, int last );
 
 /**
  * regexp() - regular expression handler
@@ -435,8 +443,11 @@ string oldcrypt( string str, string seed );
 /**
  * ltrim() - Remove leading whitespaces (and others)
  *
- * Remove all leading whitespace (or other characters 'ch') from the
+ * Remove all leading whitespace (or other characters in 'ch') from the
  * string 'str' and return a new string.
+ *
+ * The optional second argument is a set of Unicode characters, not a
+ * set of raw bytes. See trim().
  *
  */
 string ltrim( string str );
