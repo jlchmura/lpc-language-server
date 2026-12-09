@@ -3699,7 +3699,7 @@ string query_command();
  *
  *
  */
-mixed * query_actions(object ob, mixed mask_or_verb);
+mixed * query_actions(object|string ob, int|string mask_or_verb = 1);
 
 /**
  * program_time

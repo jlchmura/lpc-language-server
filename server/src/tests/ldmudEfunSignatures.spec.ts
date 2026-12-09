@@ -34,6 +34,15 @@ describe("LDMud efun signatures", () => {
         `)).toEqual([]);
     });
 
+    it("query_actions() takes an object or a file name, and the mask or verb is optional (default QA_VERB)", () => {
+        expect(errors(`
+            mixed *all(object ob) { return query_actions(ob); }
+            mixed *byName() { return query_actions("/obj/torch"); }
+            mixed *verb(object ob) { return query_actions(ob, "light"); }
+            mixed *mask(string file) { return query_actions(file, 3); }
+        `)).toEqual([]);
+    });
+
     it("set_driver_hook() accepts a mapping (H_MODIFY_COMMAND)", () => {
         expect(errors(`void f() { set_driver_hook(9, ([ "e": "east" ])); }`)).toEqual([]);
     });
