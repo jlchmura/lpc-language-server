@@ -70,6 +70,23 @@ int m = __MASTER_OBJECT__ == "x";
     it("defines __VERSION__ as a string", () => {
         expect(diagnosticsFor(`string version() { return __VERSION__; }`)).toEqual([]);
     });
+
+    it("defines __VERSION__ and its parts as LDMud 3.6.8", () => {
+        expect(diagnosticsFor(`int v = __VERSION__ == "x";`)).toEqual([noOverlap("3.6.8")]);
+        expect(diagnosticsFor(`#if __VERSION_MAJOR__ != 3 || __VERSION_MINOR__ != 6 || __VERSION_MICRO__ != 8 || __VERSION_PATCH__ != 0\nint wrong = "version";\n#endif`)).toEqual([]);
+    });
+
+    it("defines __CATCH_EVAL_COST__, used in catch()'s reserve modifier", () => {
+        expect(diagnosticsFor(`int f() { int ok; catch(ok = 1; reserve 4 * __CATCH_EVAL_COST__); return ok && __CATCH_EVAL_COST__ > 0; }`)).toEqual([]);
+    });
+
+    it("defines the 3.6.8 feature macros __JSON__, __PYTHON__ and __EVAL_COST_TRACE__", () => {
+        expect(diagnosticsFor(`#if !defined(__JSON__) || !defined(__PYTHON__) || !defined(__EVAL_COST_TRACE__)\nint missing = "macro";\n#endif`)).toEqual([]);
+    });
+
+    it("does not define __DRIVER_LOG__ or __ALISTS__, which LDMud 3.6.8 never defines", () => {
+        expect(diagnosticsFor(`#if defined(__DRIVER_LOG__) || defined(__ALISTS__)\nint stale = "macro";\n#endif`)).toEqual([]);
+    });
 });
 
 describe("FluffOS has no __MASTER_OBJECT__ or __FUNCTION__", () => {
