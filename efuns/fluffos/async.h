@@ -1,11 +1,30 @@
 // async.h
 
 /**
- * async_write() - appends a string to a file then executes a callback
+ * async_write() - writes a string to a file then executes a callback
  *
- * Append  the string 'str' into the file 'file'. If flag is 1, write_file
- * overwrites instead of appending.
- * 
+ * Write the string 'str' to the file 'file', creating the file if it does
+ * not exist. The write happens in the background; async_write() returns
+ * without waiting for it.
+ *
+ * 'flag' is required, unlike in write_file(), where it defaults to 0. It
+ * is a set of bits, defined in `include/file.h`, that can be combined
+ * with `|`:
+ *
+ * - `WRITE_APPEND` (0): append to the file
+ * - `WRITE_OVERWRITE` (1): overwrite the file instead of appending
+ * - `WRITE_GZIP` (2): write the data gzip-compressed
+ *
+ * `WRITE_OVERWRITE | WRITE_GZIP` replaces the file with compressed data.
+ *
+ * 'callback' is a function pointer. It is called with one argument, the
+ * result, once the write has finished.
+ *
+ * The path is checked with valid_write() in the master object, which is
+ * passed "write_file" as the calling function. If it is denied,
+ * async_write() throws the error "permission denied" immediately; the
+ * callback is not called and no promise is returned.
+ *
  * Unlike write_file, which returns 0 for failure or 1 for success, this efun
  * will return -1 for failure and 0 for success to the callback.
  * 
@@ -21,7 +40,9 @@
  * received on failure. Inside an async function:
  *
  * ```c
- * await async_write( "/log/access", entry, 0 );
+ * #include <file.h>
+ *
+ * await async_write( "/log/access", entry, WRITE_APPEND );
  * ```
  *
  */
