@@ -1246,6 +1246,68 @@
 			]
 		}
     },
+    "injections": {
+        "L:meta.embedded.block.lpc - string - comment.line, L:meta.embedded.block.lpc meta.template.expression - string.quoted - comment.line, L:meta.embedded.block.example.source.lpc - string - comment.line, L:meta.embedded.block.example.source.lpc meta.template.expression - string.quoted - comment.line": {
+            "comment": "The object of a member access ('ob->name', 'm.key') in LPC code embedded in a doc comment. 'L:' puts these ahead of the grammar's own rules, because #property_access would otherwise take the whole 'ob->name' and leave both names unscoped. The accessor is scoped here too: #property_access is the only rule that scopes '->', and it no longer gets the match.",
+            "patterns": [
+                {
+                    "match": "(?<![A-Za-z0-9_$#])((?=[A-Z0-9_]*[A-Z][A-Z0-9_]|[A-Z0-9_]+[A-Z])[A-Z_][A-Z0-9_]+)(?:\\s*(->|\\.)(?=\\s*[A-Za-z_])|(?=\\s*\\?\\.[A-Za-z_]))",
+                    "captures": {
+                        "1": {
+                            "name": "variable.other.constant.lpc"
+                        },
+                        "2": {
+                            "name": "keyword.operator.access.lpc"
+                        }
+                    }
+                },
+                {
+                    "match": "(?<![A-Za-z0-9_$#])([A-Za-z_][A-Za-z0-9_$]*)(?:\\s*(->|\\.)(?=\\s*[A-Za-z_])|(?=\\s*\\?\\.[A-Za-z_]))",
+                    "captures": {
+                        "1": {
+                            "name": "variable.other.readwrite.lpc"
+                        },
+                        "2": {
+                            "name": "keyword.operator.access.lpc"
+                        }
+                    }
+                }
+            ]
+        },
+        "meta.embedded.block.lpc - string - comment.line, meta.embedded.block.lpc meta.template.expression - string.quoted - comment.line, meta.embedded.block.example.source.lpc - string - comment.line, meta.embedded.block.example.source.lpc meta.template.expression - string.quoted - comment.line": {
+            "comment": "Names in LPC code embedded in a doc comment (a fenced block, or an @example body). In a source file the language server's semantic tokens colour a name; a doc comment gets none, so an unscoped name would take the comment's colour. An injection without 'L:' loses a tie to the grammar's own rules, so these claim only what no other rule matched, at every nesting depth. The boundary guard keeps them off the tail of a numeric literal ('0x1F', '1e5') and off a directive word ('#define'), which the '^'-anchored preprocessor rules cannot reach behind a comment's ' * '.",
+            "patterns": [
+                {
+                    "comment": "An '#include <path>', whose path would otherwise read as names and operators, and a directive written with a space after the '#', which the lookbehind in the boundary guard cannot see past. The directive word is matched and left unscoped.",
+                    "match": "#\\s*include\\s*(<[^>]*>)|#\\s+(?:include|define|undef|ifdef|ifndef|elif|endif|pragma|echo|line)\\b",
+                    "captures": {
+                        "1": {
+                            "name": "string.quoted.other.lt-gt.include.lpc"
+                        }
+                    }
+                },
+                {
+                    "comment": "A member name after '->', '.' or '?.'. A member call is already scoped as a function call.",
+                    "match": "(?<=->|\\.)\\s*([A-Za-z_][A-Za-z0-9_$]*)",
+                    "captures": {
+                        "1": {
+                            "name": "variable.other.property.lpc"
+                        }
+                    }
+                },
+                {
+                    "comment": "An all-capitals name, by convention a macro or constant.",
+                    "match": "(?<![A-Za-z0-9_$#])(?=[A-Z0-9_]*[A-Z][A-Z0-9_]|[A-Z0-9_]+[A-Z])[A-Z_][A-Z0-9_]+(?![A-Za-z0-9_$])",
+                    "name": "variable.other.constant.lpc"
+                },
+                {
+                    "comment": "Any other name. The words excluded are keywords, modifiers and LDMud types that no other rule scopes; they stay unscoped here as well.",
+                    "match": "(?<![A-Za-z0-9_$#])(?!(?:in|efun|static|virtual|status|symbol|lwobject)\\b)[A-Za-z_][A-Za-z0-9_$]*",
+                    "name": "variable.other.readwrite.lpc"
+                }
+            ]
+        }
+    },
     "scopeName": "source.lpc.lang-server",
     "uuid": "f0c5f4ad-3e8a-4add-9ebf-2ce1d5e5262f"
 }

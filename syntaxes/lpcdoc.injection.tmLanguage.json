@@ -1,5 +1,9 @@
 {
+	"name": "lpcdoc",
 	"injectionSelector": "L:comment.block.documentation",
+	"injectTo": [
+		"source.lpc.lang-server"
+	],
 	"patterns": [
 		{
 			"include": "#lpcdocbody"
@@ -73,6 +77,9 @@
 			},
 			"contentName": "meta.embedded.block.example.source.lpc",
 			"patterns": [
+				{
+					"include": "#fenced_code_block_lpc"
+				},
 				{
 					"include": "source.lpc.lang-server"
 				}
