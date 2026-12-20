@@ -14,7 +14,7 @@ export default defineConfig({
         globals: true,
         environment: "node",
         root: ".",
-        include: ["server/src/tests/**/*.spec.ts"],
+        include: ["server/src/tests/**/*.spec.ts", "client/src/tests/**/*.spec.ts"],
         testTimeout: 30000,
         // Reuse workers and their loaded compiler across spec files instead of re-importing
         // it per file: ~12s instead of ~15.5s, and about 40% less CPU. Specs build their own
