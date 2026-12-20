@@ -219,15 +219,18 @@ export async function activate(context: ExtensionContext) {
         await c.start();
     }
 
+    /** Shows `title` while the client restarts; the notification closes when it is back up. */
+    function restartWithProgress(title: string, c: LanguageClient): Thenable<void> {
+        return window.withProgress({ location: vscode.ProgressLocation.Notification, title }, () => restartClient(c));
+    }
+
     context.subscriptions.push(
-        commands.registerCommand("lpc.restartLanguageServer", async () => {
-            window.showInformationMessage("Restarting LPC Language Server...");
-            await restartClient(client);
-        }),
-        commands.registerCommand("lpc.restartSyntaxServer", async () => {
-            window.showInformationMessage("Restarting LPC Syntax Server...");
-            await restartClient(syntaxClient);
-        }),
+        commands.registerCommand("lpc.restartLanguageServer", () =>
+            restartWithProgress("Restarting LPC Language Server...", client)
+        ),
+        commands.registerCommand("lpc.restartSyntaxServer", () =>
+            restartWithProgress("Restarting LPC Syntax Server...", syntaxClient)
+        ),
         // Registered here rather than in registerProviders() so the command is live from
         // activation: it drives the CLI in its own process and does not need the language
         // server to have finished starting. The module itself stays lazily imported.
