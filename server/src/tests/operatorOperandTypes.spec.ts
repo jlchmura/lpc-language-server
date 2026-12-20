@@ -169,6 +169,15 @@ describe("FluffOS operand types (grammar.y)", () => {
         ["error", "string + mapping", `mapping b; mixed r = "x" + b;`],
         ["error", "mapping + array", "mapping a; int *b; mixed r = a + b;"],
         ["error", "object + int", "object o; mixed r = o + 1;"],
+        ["ok", "buffer + buffer", "buffer a, b; buffer r = a + b;"],
+        ["ok", "buffer + string (appends its bytes)", `buffer a; string s; buffer r = a + s; buffer t = a + "cd";`],
+        ["ok", "buffer + array (appends ints 0..255)", "buffer a; int *b; buffer r = a + b; buffer s = a + ({ 0 });"],
+        ["ok", "buffer + an array of anything (the range check is at run time)", "buffer a; mixed *b; string *c; buffer r = a + b; buffer s = a + c;"],
+        ["ok", "a buffer returned by an efun + array", `buffer r = to_buffer("ab") + ({ 0 });`],
+        ["error", "string + buffer", `buffer a; mixed r = "x" + a;`],
+        ["error", "array + buffer", "buffer a; int *b; mixed r = b + a;"],
+        ["error", "buffer + int", "buffer a; mixed r = a + 1;"],
+        ["error", "buffer + mapping", "buffer a; mapping m; mixed r = a + m;"],
     ]));
 
     describe("assignment forms (compatible_types())", () => checkRows(lpc.LanguageVariant.FluffOS, [
@@ -184,11 +193,28 @@ describe("FluffOS operand types (grammar.y)", () => {
         ["ok", "any array literal, which FluffOS types as mixed*", `string *a; a -= ({ 123 }); a -= ({ "f", 123 });`],
         ["error", "string* -= int*", "string *a; int *b; a -= b;"],
         ["error", "int* += int", "int *a; a += 1;"],
+        ["ok", "buffer += buffer, string or array", `buffer a, b; int *c; a += b; a += "cd"; a += c; a += ({ 0 });`],
+        ["error", "buffer += int", "buffer a; a += 1;"],
+        ["error", "string += buffer", "string s; buffer a; s += a;"],
+        ["error", "int* += buffer", "int *a; buffer b; a += b;"],
+        ["error", "buffer -= string", `buffer a; a -= "cd";`],
     ]));
 
     it("names the operand types in the error", () => {
         expect(errors("mapping a; mixed r = a - 1;", lpc.LanguageVariant.FluffOS)).toEqual(["Operator '-' cannot be applied to types 'mapping' and 'int'."]);
         expect(errors("int *a; mixed r = a * 3;", lpc.LanguageVariant.FluffOS)).toEqual(["Operator '*' cannot be applied to types 'int*' and 'int'."]);
+    });
+
+    it("types buffer + string or array as buffer", () => {
+        expect(errors(`buffer a; int r = a + "cd";`, lpc.LanguageVariant.FluffOS)).toEqual(["Type 'buffer' is not assignable to type 'int'."]);
+        expect(errors("buffer a; int r = a + ({ 0 });", lpc.LanguageVariant.FluffOS)).toEqual(["Type 'buffer' is not assignable to type 'int'."]);
+    });
+
+    it("keeps LDMud's bytes + bytes only", () => {
+        expect(errors("bytes a, b; bytes r = a + b; a += b;", lpc.LanguageVariant.LDMud)).toEqual([]);
+        expect(errors(`bytes a; mixed r = a + "cd";`, lpc.LanguageVariant.LDMud).length).toBeGreaterThan(0);
+        expect(errors("bytes a; int *b; mixed r = a + b;", lpc.LanguageVariant.LDMud).length).toBeGreaterThan(0);
+        expect(errors("bytes a; int *b; a += b;", lpc.LanguageVariant.LDMud).length).toBeGreaterThan(0);
     });
 
     it("words the general operand error in LPC types", () => {
