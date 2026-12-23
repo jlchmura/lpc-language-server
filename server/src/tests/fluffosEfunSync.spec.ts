@@ -184,3 +184,33 @@ void test(string s) {
         expect(messages(source)).toBe("");
     });
 });
+
+describe("FluffOS get_config, typed by the option's number (runtime_config.h)", () => {
+    it("is a string for options 0 to 255 and an int for 256 to 511", () => {
+        const source = `
+#define MAX_ARRAY_SIZE get_config(267)
+int grow(int max) { return max; }
+void test() {
+    string name = get_config(0);
+    string last = get_config(255);
+    int first = get_config(256);
+    int size = grow(MAX_ARRAY_SIZE);
+    int end = get_config(511);
+}
+`;
+        expect(messages(source)).toBe("");
+    });
+
+    it("rejects the other type for a known option", () => {
+        expect(messages(`void test() { int bad = get_config(1); }`)).toContain("Type 'string' is not assignable to type 'int'");
+        expect(messages(`void test() { string bad = get_config(268); }`)).toContain("Type 'int' is not assignable to type 'string'");
+        expect(messages(`void test() { object bad = get_config(268); }`)).toContain("Type 'int' is not assignable to type 'object'");
+        expect(messages(`void test() { float bad = get_config(3); }`)).toContain("Type 'string' is not assignable to type 'float'");
+    });
+
+    it("stays string | int when the option isn't a known number", () => {
+        expect(messages(`void test(int which) { mixed either = get_config(which); string | int same = get_config(which); }`)).toBe("");
+        expect(messages(`void test(int which) { int bad = get_config(which); }`)).toContain("Type 'string | int' is not assignable to type 'int'");
+        expect(messages(`void test() { int bad = get_config(512); }`)).toContain("Type 'string | int' is not assignable to type 'int'");
+    });
+});
