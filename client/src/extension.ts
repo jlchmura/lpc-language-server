@@ -23,6 +23,7 @@ import {
     WorkspaceFolder,
 } from "vscode-languageclient/node";
 import { ProgressIndicator } from "./ProgressIndicator";
+import { ShowProgress, restartWithProgress } from "./restartClient";
 import { DocumentSelector } from "./documentSelector";
 import { LanguageDescription, isLpcConfigFileName, standardLanguageDescriptions } from "./configuration/languageDescription";
 import { NodeServiceConfigurationProvider } from "./configuration/configuration.node";
@@ -203,31 +204,15 @@ export async function activate(context: ExtensionContext) {
         ]);
     }
     
-    async function restartClient(c: LanguageClient): Promise<void> {
-        // Temporarily suppress handleConnectionClosed to work around
-        // vscode-languageclient v8 bug that shows "Server will not be
-        // restarted" error during intentional stop/restart.
-        const origHandler = (c as any).handleConnectionClosed;
-        (c as any).handleConnectionClosed = async () => {};
-        try {
-            await c.stop();
-        } catch {
-            // Pending requests may be rejected during stop
-        } finally {
-            (c as any).handleConnectionClosed = origHandler;
-        }
-        await c.start();
-    }
+    const showProgress: ShowProgress = (title, task) => window.withProgress({ location: vscode.ProgressLocation.Notification, title }, task);
 
     context.subscriptions.push(
-        commands.registerCommand("lpc.restartLanguageServer", async () => {
-            window.showInformationMessage("Restarting LPC Language Server...");
-            await restartClient(client);
-        }),
-        commands.registerCommand("lpc.restartSyntaxServer", async () => {
-            window.showInformationMessage("Restarting LPC Syntax Server...");
-            await restartClient(syntaxClient);
-        }),
+        commands.registerCommand("lpc.restartLanguageServer", () =>
+            restartWithProgress(showProgress, "Restarting LPC Language Server...", client)
+        ),
+        commands.registerCommand("lpc.restartSyntaxServer", () =>
+            restartWithProgress(showProgress, "Restarting LPC Syntax Server...", syntaxClient)
+        ),
         // Registered here rather than in registerProviders() so the command is live from
         // activation: it drives the CLI in its own process and does not need the language
         // server to have finished starting. The module itself stays lazily imported.
