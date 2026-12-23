@@ -19731,7 +19731,8 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
     /**
      * FluffOS's type checks for `-`, `&`, `*` and `+` (grammar.y's `expr0` rules and trees.cc's
      * binary_int_op), and for their assignment forms, which only check compatible_types() on
-     * the right-hand side (`string += int` and `string += object` are also allowed). Returns
+     * the right-hand side (`string += int`, `string += object` and `buffer += string` or an
+     * array are also allowed). Returns
      * the result type, false if FluffOS rejects the operands, or undefined to leave the
      * operation to the general rules (numbers, and unions FluffOS can't express).
      */
@@ -19747,6 +19748,10 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
         const Obj = FluffOSOperandKind.Object, Fn = FluffOSOperandKind.Function;
         const isNumber = (k: FluffOSOperandKind) => k === Num || k === Float;
         const isNumeric = (k: FluffOSOperandKind) => k === Any || isNumber(k);
+        // A buffer on the left of `+` or `+=` takes a string (its UTF-8 bytes) or an array
+        // (ints 0..255, checked when it runs) as the bytes to append: rule_expr_add's
+        // TYPE_BUFFER case and rule_expr_assign's buffer_conv. Not the other way round.
+        const takesBufferBytes = !!(leftType.flags & TypeFlags.BytesLike) && (rightKind === Str || rightKind === Arr);
 
         switch (operator) {
             case SyntaxKind.PlusEqualsToken:
@@ -19754,6 +19759,7 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
                 // Arrays keep this checker's element check, which is stricter.
                 if (left === Arr && rightKind === Arr) return undefined;
                 if (left === Str && (isNumeric(rightKind) || rightKind === Obj)) return leftType;
+                if (takesBufferBytes) return leftType;
                 return isFluffOSCompatibleType(assignedType, leftType) ? leftType : false;
             case SyntaxKind.MinusEqualsToken:
             case SyntaxKind.AmpersandEqualsToken:
@@ -19769,6 +19775,7 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
                 if (left === rightKind && isFluffOSSameType(leftType, rightType)) return base(leftType);
                 if (left === Str && (isNumber(rightKind) || rightKind === Obj)) return stringType;
                 if (rightKind === Str && (isNumber(left) || left === Obj)) return stringType;
+                if (takesBufferBytes) return base(leftType);
                 return false;
             }
             case SyntaxKind.MinusToken:
