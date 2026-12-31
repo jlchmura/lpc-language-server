@@ -49,6 +49,7 @@ import {
     isJSDocParameterTag,
     getSourceFileOrIncludeOfNode,
     getSourceTextOfNodeFromSourceFile,
+    getSingleLineSourceText,
     isJSDocPropertyLikeTag,
     isJSDocText,
     isJSDocTypeLiteral,
@@ -389,7 +390,7 @@ function getCommentDisplayParts(tag: JSDocTag, checker?: TypeChecker): SymbolDis
                 // preserve the [name] optional-parameter brackets from the source, and the
                 // default a `[name=default]` gives, so a call site can see what it gets
                 const defaultExpression = isJSDocParameterTag(tag) ? tag.defaultExpression : undefined;
-                const defaultText = defaultExpression && getSourceTextOfNodeFromSourceFile(getSourceFileOrIncludeOfNode(defaultExpression), defaultExpression).replace(/\s+/g, " ").trim();
+                const defaultText = defaultExpression && getSingleLineSourceText(getSourceTextOfNodeFromSourceFile(getSourceFileOrIncludeOfNode(defaultExpression), defaultExpression));
                 const nameText = isJSDocPropertyLikeTag(tag) && tag.isBracketed ? `[${name.getText()}${defaultText ? `=${defaultText}` : ""}]` : name.getText();
                 displayParts.push(...addComment(nameText));
             } else if (comment) {

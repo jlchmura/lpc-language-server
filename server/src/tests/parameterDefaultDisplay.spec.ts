@@ -84,6 +84,47 @@ void c() { g(); }
         expect(markdown).toContain("*@param* `{int}` `[n=-1]` — How many");
     });
 
+    it("keeps the whitespace inside a string or character default", () => {
+        const { hover, params, markdown } = one(`/**
+ * @param {string} [sep="  "] - The separator
+ * @param {int} [pad=' '] - The padding
+ */
+varargs void g(string sep, int pad) {}
+void c() { g(); }
+`, FluffOS, "g(");
+        expect(hover).toBe(`function varargs void g(string sep="  ", int pad=' ')`);
+        expect(params).toEqual([`{string} [sep="  "] - The separator`, `{int} [pad=' '] - The padding`]);
+        expect(markdown).toContain("*@param* `{string}` `[sep=\"  \"]` — The separator");
+        expect(markdown).toContain("*@param* `{int}` `[pad=' ']` — The padding");
+    });
+
+    it("reads a bracket inside a character default as part of the default", () => {
+        const { hover, params, markdown } = one(`/**
+ * @param {int} [close=']'] - The delimiter
+ * @param {int} [quote='\\''] - The quote
+ */
+varargs void g(int close, int quote) {}
+void c() { g(); }
+`, FluffOS, "g(");
+        expect(hover).toBe(`function varargs void g(int close=']', int quote='\\'')`);
+        expect(params).toEqual([`{int} [close=']'] - The delimiter`, `{int} [quote='\\''] - The quote`]);
+        expect(markdown).toContain("*@param* `{int}` `[close=']']` — The delimiter");
+        expect(markdown).toContain("*@param* `{int}` `[quote='\\'']` — The quote");
+    });
+
+    it("does not take LDMud's lone quote for a character literal", () => {
+        const { hover, markdown } = one(`/**
+ * @param {closure} [fn=#'this_object] - The closure
+ * @param {int*} [ids=({ 1 })] - The ids
+ */
+varargs void g(closure fn, int *ids) {}
+void c() { g(); }
+`, LDMud, "g(");
+        expect(hover).toBe(`function varargs void g(closure fn=#'this_object, int* ids=({ 1 }))`);
+        expect(markdown).toContain("*@param* `{closure}` `[fn=#'this_object]` — The closure");
+        expect(markdown).toContain("*@param* `{int*}` `[ids=({ 1 })]` — The ids");
+    });
+
     it("leaves a bracketed name with no default as it was", () => {
         const { hover, params, markdown } = one(`/**\n * @param {string} [cl] - The message class\n */\nvarargs void g(string cl) {}\nvoid c() { g(); }\n`, FluffOS, "g(");
         expect(hover).toBe("function varargs void g(string cl)");
@@ -127,6 +168,12 @@ describe("a default in the parameter list", () => {
         const { hover, help } = one(`void g(int a, string b: (: "x" :), object who: (: this_player() :)) {}\nvoid c() { g(1); }\n`, FluffOS, "g(");
         expect(hover).toBe(`function void g(int a, string b="x", object who=this_player())`);
         expect(help).toEqual([`int a, string b="x", object who=this_player()`]);
+    });
+
+    it("keeps the whitespace inside a string or character default", () => {
+        expect(one(`void g(string sep = "  ",   int pad = ' ') {}\nvoid c() { g(); }\n`, LDMud, "g(").hover).toBe(`function void g(string sep="  ", int pad=' ')`);
+        expect(one(`void g(string sep: (:  "a  b"  :), int pad: (: ' ' :)) {}\nvoid c() { g(); }\n`, FluffOS, "g(").hover).toBe(`function void g(string sep="a  b", int pad=' ')`);
+        expect(one(`void g(string s = "a \\"  b",\n    string t = "x" +\n      "y") {}\nvoid c() { g(); }\n`, LDMud, "g(").hover).toBe(`function void g(string s="a \\"  b", string t="x" + "y")`);
     });
 
     it("leaves an LDMud closure default a closure", () => {

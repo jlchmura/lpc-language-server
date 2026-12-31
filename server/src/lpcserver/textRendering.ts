@@ -109,6 +109,11 @@ function bracketedNameLength(text: string): number {
                 if (text[i] === '\\') i++;
             }
         }
+        else if (ch === "'") {
+            // a character literal, `']'`; a lone quote is LDMud's `'symbol` or `#'closure`
+            const literal = /^'(?:\\.[0-9a-fA-F]*|[^'\\\r\n])'/.exec(text.slice(i, i + 12));
+            if (literal) i += literal[0].length - 1;
+        }
         else if (ch === '[') {
             depth++;
         }

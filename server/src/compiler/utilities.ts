@@ -390,6 +390,51 @@ export function getSourceFileOrIncludeOfNode(node: Node | undefined, topLevelInc
     return node as unknown as SourceFileBase;
 }
 
+/**
+ * Where the string or character literal that starts at `start` ends, or -1 when none starts
+ * there. A lone `'` is not a literal: LDMud writes a symbol as `'name` and a closure as `#'name`.
+ */
+function getEndOfQuotedLiteral(text: string, start: number): number {
+    const quote = text[start];
+    if (quote === '"') {
+        for (let i = start + 1; i < text.length; i++) {
+            if (text[i] === "\\") i++;
+            else if (text[i] === '"') return i + 1;
+        }
+        return text.length;
+    }
+    if (quote === "'") {
+        const literal = /^'(?:\\.[0-9a-fA-F]*|[^'\\\r\n])'/.exec(text.slice(start, start + 12));
+        return literal ? start + literal[0].length : -1;
+    }
+    return -1;
+}
+
+/**
+ * Source text on one line: each run of whitespace between tokens becomes one space, while a
+ * string or character literal keeps its own, since there it is part of the value.
+ *
+ * @internal
+ */
+export function getSingleLineSourceText(text: string): string {
+    let result = "";
+    for (let i = 0; i < text.length;) {
+        const end = getEndOfQuotedLiteral(text, i);
+        if (end >= 0) {
+            result += text.slice(i, end);
+            i = end;
+        }
+        else if (/\s/.test(text[i])) {
+            while (i < text.length && /\s/.test(text[i])) i++;
+            result += " ";
+        }
+        else {
+            result += text[i++];
+        }
+    }
+    return result.trim();
+}
+
 /** @internal */
 export function getSourceTextOfNodeFromSourceFile(sourceFile: SourceFileBase, node: Node, includeTrivia = false): string {
     return getTextOfNodeFromSourceText(sourceFile.text, node, includeTrivia);
