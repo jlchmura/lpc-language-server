@@ -390,6 +390,57 @@ export function getSourceFileOrIncludeOfNode(node: Node | undefined, topLevelInc
     return node as unknown as SourceFileBase;
 }
 
+/**
+ * A node's source text on one line, for showing an expression inside a signature. The trivia
+ * between two tokens becomes one space. A token's own text is kept, except that a line break
+ * inside a literal is written as the `\n` it stands for, or dropped where a backslash continues
+ * the line.
+ *
+ * @internal
+ */
+export function getSingleLineSourceTextOfNode(node: Node): string {
+    // The text is the include's when the node sits in one; the driver's rules are the file's
+    // that includes it, since an include carries no language settings of its own.
+    const sourceFile = getSourceFileOrIncludeOfNode(node);
+    if (!sourceFile) return "";
+    const { languageVersion, languageVariant } = getSourceFileOfNode(node) ?? sourceFile;
+    const scanner = createScanner(languageVersion, /*skipTrivia*/ true, /*shouldSkipNonParsableDirectives*/ false, languageVariant, sourceFile.text, /*onError*/ undefined, node.pos, node.end - node.pos);
+    // The setting is a counter: turning it off on a fresh scanner leaves it at -1, which reads as on.
+    if (isInJSDoc(node)) {
+        scanner.setSkipJsDocLeadingAsterisks(true);
+    }
+    // The brace depth at each open `${`, to tell the `}` that resumes a template from any other.
+    const templateDepths: number[] = [];
+    let braceDepth = 0;
+    let result = "";
+    for (let token = scanner.scan(); token !== SyntaxKind.EndOfFileToken; token = scanner.scan()) {
+        if (token === SyntaxKind.CloseBraceToken) {
+            if (lastOrUndefined(templateDepths) === braceDepth) {
+                templateDepths.pop();
+                token = scanner.reScanTemplateToken(/*isTaggedTemplate*/ false);
+            }
+            else {
+                braceDepth--;
+            }
+        }
+        else if (token === SyntaxKind.OpenBraceToken || token === SyntaxKind.OpenParenBraceToken) {
+            braceDepth++;
+        }
+        if (token === SyntaxKind.TemplateHead || token === SyntaxKind.TemplateMiddle) {
+            templateDepths.push(braceDepth);
+        }
+
+        if (scanner.getTokenStart() > scanner.getTokenFullStart() && !result.endsWith(" ")) {
+            result += " ";
+        }
+        const text = scanner.getTokenText();
+        result += token >= SyntaxKind.FirstLiteralToken && token <= SyntaxKind.LastTemplateToken
+            ? text.replace(/\\(?:\r\n|[^])|\r\n|[\r\n]/g, m => m[0] !== "\\" ? "\\n" : isLineBreak(m.charCodeAt(1)) ? "" : m)
+            : text.replace(/\s+/g, " "); // `(` takes the blanks after it into its token
+    }
+    return result.trim();
+}
+
 /** @internal */
 export function getSourceTextOfNodeFromSourceFile(sourceFile: SourceFileBase, node: Node, includeTrivia = false): string {
     return getTextOfNodeFromSourceText(sourceFile.text, node, includeTrivia);

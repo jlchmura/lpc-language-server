@@ -25,7 +25,7 @@ function getTagDocumentation(
                 const type = body[1];
                 const param = body[2];
                 const doc = body[3];
-                const label = `*@${tag.name}* ${type ? `\`${type}\` ` : ''}\`${param}\``;
+                const label = `*@${tag.name}* ${type ? `${codeSpan(type)} ` : ''}${codeSpan(param)}`;
                 if (!doc) {
                     return label;
                 }
@@ -71,6 +71,19 @@ function getTagDocumentation(
 }
 
 
+/**
+ * Text as a markdown code span. Text holding a backtick of its own, such as a default of
+ * "`x`", needs a longer fence than the runs inside it.
+ */
+function codeSpan(text: string): string {
+    const longestRun = Math.max(0, ...(text.match(/`+/g) ?? []).map(run => run.length));
+    if (!longestRun) {
+        return `\`${text}\``;
+    }
+    const fence = "`".repeat(longestRun + 1);
+    return `${fence} ${text} ${fence}`;
+}
+
 function getTagBody(tag: Proto.JSDocTagInfo, filePathConverter: IFilePathToResourceConverter): Array<string> | undefined {
     if (tag.name === 'template') {
         const parts = tag.text;
@@ -78,6 +91,16 @@ function getTagBody(tag: Proto.JSDocTagInfo, filePathConverter: IFilePathToResou
             const params = parts.filter(p => p.kind === 'typeParameterName').map(p => p.text).join(', ');
             const docs = parts.filter(p => p.kind === 'text').map(p => convertLinkTags(p.text.replace(/^\s*/, '').replace(separatorPattern, ''), filePathConverter)).join(' ');
             return params ? ['', undefined!, params, docs] : undefined;
+        }
+    }
+    // The name is a display part of its own, so a `[name=default]` needs no parsing here.
+    if (tag.name === 'param' && tag.text && typeof tag.text !== 'string') {
+        const parts = tag.text;
+        const name = parts.findIndex(p => p.kind === 'parameterName');
+        if (name >= 0) {
+            const type = parts.slice(0, name).map(p => p.text).join('').trim();
+            const docs = convertLinkTags(parts.slice(name + 1), filePathConverter).trimStart().replace(separatorPattern, '');
+            return ['', type, parts[name].text, docs];
         }
     }
     // Optional leading `{type}` (as emitted for property-like tags), then the name.

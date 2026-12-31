@@ -20,15 +20,15 @@ function check(doc: string, calls: string) {
 
 describe("an optional @param at the end of the comment", () => {
     it.each([
-        ["a typed [name]", ` * @param {string} [b]`],
-        ["an untyped [name]", ` * @param [b]`],
-        ["a [name] with a default", ` * @param {string} [b="x"]`],
-    ])("parses %s ending an @overload block", (_label, last) => {
+        ["a typed [name]", ` * @param {string} [b]`, /^int a, string b$/],
+        ["an untyped [name]", ` * @param [b]`, /^int a, \w* ?b$/],
+        ["a [name] with a default", ` * @param {string} [b="x"]`, /^int a, string b="x"$/],
+    ])("parses %s ending an @overload block", (_label, last, shape) => {
         const doc = `/**\n * @overload\n * @param {int} a\n${last}\n */`;
         const { diagnostics, shapes } = check(doc, `q(1); q(1, "x");`);
         expect(diagnostics).toEqual([]);
         expect(shapes).toHaveLength(1);
-        expect(shapes[0]).toMatch(/^int a, \w* ?b$/);
+        expect(shapes[0]).toMatch(shape);
     });
 
     it("parses it when the comment closes on the same line", () => {

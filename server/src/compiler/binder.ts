@@ -1658,6 +1658,7 @@ function createBinder(): (file: SourceFile, options: CompilerOptions) => void {
         bindEach(node.modifiers);
         bind(node.dotDotDotToken);        
         bind(node.type);
+        bind(node.colonToken);
         bindInitializer(node.initializer);
         bind(node.name);
     }
