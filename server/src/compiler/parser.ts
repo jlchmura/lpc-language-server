@@ -5601,7 +5601,8 @@ export namespace LpcParser {
         const name = isBindingIdentifier() ? parseNameOfParameter(modifiers) : undefined;
         const dotDotDotToken = parseOptionalToken(SyntaxKind.DotDotDotToken);                
         // LD uses '=' for default values, Fluff uses ':'
-        const init = parseInitializer(token() === SyntaxKind.EqualsToken ? SyntaxKind.EqualsToken : SyntaxKind.ColonToken);
+        const colonToken = token() === SyntaxKind.EqualsToken ? undefined : parseOptionalToken(SyntaxKind.ColonToken);
+        const init = colonToken ? parseAssignmentExpressionOrHigher(/*allowReturnTypeInArrowFunction*/ true) : parseInitializer();
 
         const node = withJSDoc(finishNode(factory.createParameterDeclaration(
             modifiers,
@@ -5609,7 +5610,8 @@ export namespace LpcParser {
             name,
             ampToken,
             paramType,
-            init
+            init,
+            colonToken,
         ), pos), hasJSDoc);
 
         topLevel = savedTopLevel;
@@ -9101,6 +9103,7 @@ const forEachChildTable: ForEachChildTable = {
             visitNode(cbNode, node.name) ||
             visitNode(cbNode, node.ampToken) ||
             visitNode(cbNode, node.dotDotDotToken) ||
+            visitNode(cbNode, node.colonToken) ||
             visitNode(cbNode, node.initializer);
     },
     [SyntaxKind.PropertyDeclaration]: function forEachChildInPropertyDeclaration<T>(node: PropertyDeclaration, cbNode: (node: Node) => T | undefined, cbNodes?: (nodes: NodeArray<Node>) => T | undefined): T | undefined {

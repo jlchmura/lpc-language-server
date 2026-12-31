@@ -81,7 +81,45 @@ function getTagBody(tag: Proto.JSDocTagInfo, filePathConverter: IFilePathToResou
         }
     }
     // Optional leading `{type}` (as emitted for property-like tags), then the name.
-    return (convertLinkTags(tag.text, filePathConverter)).split(/^(?:(\{[^{}]*\})[ \t]+)?(\S+)\s*(?:-(?:\s+|$))?/);
+    const text = convertLinkTags(tag.text, filePathConverter);
+    const typed = text.match(/^(\{[^{}]*\})[ \t]+/);
+    const afterType = typed ? text.slice(typed[0].length) : text;
+    const name = bracketedNameLength(afterType) || afterType.match(/^\S+/)?.[0].length;
+    if (!name) {
+        return undefined;
+    }
+    return ['', typed?.[1]!, afterType.slice(0, name), afterType.slice(name).replace(/^\s*(?:-(?:\s+|$))?/, '')];
+}
+
+/**
+ * The length of a leading `[name]` or `[name=default]`, or 0 when the text does not start
+ * with one. The default is an expression, so it may hold spaces and brackets of its own:
+ * `[opts=([ "depth": 1 ])]`.
+ */
+function bracketedNameLength(text: string): number {
+    if (text[0] !== '[') {
+        return 0;
+    }
+    let depth = 0;
+    for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (ch === '"') {
+            // a string literal ends at its next unescaped quote
+            for (i++; i < text.length && text[i] !== '"'; i++) {
+                if (text[i] === '\\') i++;
+            }
+        }
+        else if (ch === '[') {
+            depth++;
+        }
+        else if (ch === ']' && --depth === 0) {
+            return i + 1;
+        }
+        else if (ch === '\n') {
+            break;
+        }
+    }
+    return 0;
 }
 
 /**

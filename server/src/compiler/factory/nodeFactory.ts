@@ -1959,6 +1959,7 @@ export function createNodeFactory(flags: NodeFactoryFlags, baseFactory: BaseNode
         ampToken?: AmpersandToken | RefToken,
         type?: TypeNode,
         initializer?: Expression,
+        colonToken?: ColonToken,
     ): ParameterDeclaration {
         const node = createBaseDeclaration<ParameterDeclaration>(SyntaxKind.Parameter);
         node.modifiers = asNodeArray(modifiers);
@@ -1966,6 +1967,7 @@ export function createNodeFactory(flags: NodeFactoryFlags, baseFactory: BaseNode
         node.dotDotDotToken = dotDotDotToken;
         node.ampToken = ampToken;
         node.type = type;
+        node.colonToken = initializer ? colonToken : undefined;
         node.initializer = asInitializer(initializer);        
 
         node.transformFlags = propagateChildrenFlags(node.modifiers) |

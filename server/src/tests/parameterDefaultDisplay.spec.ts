@@ -1,0 +1,161 @@
+import * as lpc from "./_namespaces/lpc.js";
+import { createTestLanguageService } from "./harness.js";
+import { tagsToMarkdown, IFilePathToResourceConverter } from "../lpcserver/textRendering.js";
+import { URI } from "vscode-uri";
+
+/**
+ * A parameter's default was nowhere a call site could see it. The hover and signature help
+ * printed `string cl` for `string cl = "x"` (LDMud), `string cl: (: "x" :)` (FluffOS) and a
+ * documented `@param {string} [cl="x"]` alike, and the hover's `@param` line cut the last
+ * down to `[cl]`. All three now show the one way, `string cl="x"`.
+ */
+
+const LDMud = lpc.LanguageVariant.LDMud;
+const FluffOS = lpc.LanguageVariant.FluffOS;
+
+const converter: IFilePathToResourceConverter = { toResource: filepath => URI.file(filepath) };
+
+function display(files: Record<string, string>, driver: lpc.LanguageVariant, call: string, file = "test.c") {
+    const { ls, abs } = createTestLanguageService(files, { driverType: driver });
+    const source = files[file];
+    const pos = source.lastIndexOf(call);
+    const info = ls.getQuickInfoAtPosition(abs(file), pos);
+    const help = ls.getSignatureHelpItems(abs(file), pos + call.length, undefined);
+    const tags = (info?.tags ?? []).map(t => ({ name: t.name, text: t.text?.map(p => p.text).join("") }));
+    return {
+        hover: info?.displayParts?.map(p => p.text).join("") ?? "",
+        params: tags.filter(t => t.name === "param").map(t => t.text),
+        markdown: tagsToMarkdown(tags as any, converter),
+        help: (help?.items ?? []).map(item => item.parameters.map(p => p.displayParts.map(d => d.text).join("")).join(", ")),
+    };
+}
+
+const one = (source: string, driver: lpc.LanguageVariant, call: string) => display({ "test.c": source }, driver, call);
+
+describe("a documented default, @param [name=default]", () => {
+    const source = `public varargs void tell(string message, string cl);
+
+/**
+ * Sends a message to this living.
+ *
+ * @param {string} message - The message
+ * @param {string} [cl="tell_player"] - The message class
+ */
+public varargs void tell(string message, string cl) {
+  cl ||= "tell_player";
+}
+
+void c() { tell("x"); }
+`;
+
+    it("shows in the hover's signature, prototype or no", () => {
+        expect(one(source, FluffOS, "tell(").hover).toBe(`function public varargs void tell(string message, string cl="tell_player")`);
+        expect(one(source.slice(source.indexOf("/**")), FluffOS, "tell(").hover).toBe(`function public varargs void tell(string message, string cl="tell_player")`);
+        expect(one(source, LDMud, "tell(").hover).toBe(`function public varargs void tell(string message, string cl="tell_player")`);
+    });
+
+    it("shows in signature help", () => {
+        expect(one(source, FluffOS, "tell(").help).toEqual([`string message, string cl="tell_player"`]);
+    });
+
+    it("stays on the hover's @param line", () => {
+        const { params, markdown } = one(source, FluffOS, "tell(");
+        expect(params).toEqual(["{string} message - The message", `{string} [cl="tell_player"] - The message class`]);
+        expect(markdown).toContain("*@param* `{string}` `[cl=\"tell_player\"]` — The message class");
+    });
+
+    it("keeps a default with spaces and brackets of its own whole", () => {
+        const { hover, params, markdown } = one(`/**
+ * @param {mapping} [opts = ([ "depth": 1, "tag": "[x]" ])] - The options
+ * @param {int*} [ids=({ 1, 2 })]
+ * @param {int} [n=-1] - How many
+ */
+varargs void g(mapping opts, int *ids, int n) {}
+void c() { g(); }
+`, FluffOS, "g(");
+        expect(hover).toBe(`function varargs void g(mapping opts=([ "depth": 1, "tag": "[x]" ]), int* ids=({ 1, 2 }), int n=-1)`);
+        expect(params).toEqual([
+            `{mapping} [opts=([ "depth": 1, "tag": "[x]" ])] - The options`,
+            `{int*} [ids=({ 1, 2 })]`,
+            `{int} [n=-1] - How many`,
+        ]);
+        expect(markdown).toContain("*@param* `{mapping}` `[opts=([ \"depth\": 1, \"tag\": \"[x]\" ])]` — The options");
+        expect(markdown).toContain("*@param* `{int*}` `[ids=({ 1, 2 })]`");
+        expect(markdown).toContain("*@param* `{int}` `[n=-1]` — How many");
+    });
+
+    it("leaves a bracketed name with no default as it was", () => {
+        const { hover, params, markdown } = one(`/**\n * @param {string} [cl] - The message class\n */\nvarargs void g(string cl) {}\nvoid c() { g(); }\n`, FluffOS, "g(");
+        expect(hover).toBe("function varargs void g(string cl)");
+        expect(params).toEqual(["{string} [cl] - The message class"]);
+        expect(markdown).toContain("*@param* `{string}` `[cl]` — The message class");
+    });
+
+    it("shows on the @overload shape that gives it", () => {
+        const { hover, help } = one(`/**
+ * @overload
+ * @param {string} msg - The message
+ * @param {string} [cl="say"] - The message class
+ *
+ * @overload
+ * @param {string} msg - The message
+ * @param {object} who - Who to leave out
+ * @param {string} [cl="say"] - The message class
+ */
+varargs void tell(string msg, mixed args...) {}
+void c() { tell("x"); }
+`, FluffOS, "tell(");
+        expect(hover).toBe(`function varargs void tell(string msg, string cl="say") (+1 overload)`);
+        expect(help).toEqual([`string msg, string cl="say"`, `string msg, object who, string cl="say"`]);
+    });
+
+    it("shows at a call from an inheriting file", () => {
+        const base = `/**\n * @param {string} [cl="tell_player"] - The message class\n */\nvarargs void tell(string message, string cl) {}\n`;
+        const child = `inherit "/base";\nvoid c() { tell("x"); }\n`;
+        expect(display({ "base.c": base, "test.c": child }, FluffOS, "tell(").hover).toBe(`function varargs void tell(string message, string cl="tell_player")`);
+    });
+});
+
+describe("a default in the parameter list", () => {
+    it("shows as name=value from LDMud's form", () => {
+        const { hover, help } = one(`void g(int a, string b = "x", int c = a + 1) {}\nvoid c() { g(1); }\n`, LDMud, "g(");
+        expect(hover).toBe(`function void g(int a, string b="x", int c=a + 1)`);
+        expect(help).toEqual([`int a, string b="x", int c=a + 1`]);
+    });
+
+    it("shows as name=value from FluffOS's form, the value out of its functional", () => {
+        const { hover, help } = one(`void g(int a, string b: (: "x" :), object who: (: this_player() :)) {}\nvoid c() { g(1); }\n`, FluffOS, "g(");
+        expect(hover).toBe(`function void g(int a, string b="x", object who=this_player())`);
+        expect(help).toEqual([`int a, string b="x", object who=this_player()`]);
+    });
+
+    it("leaves an LDMud closure default a closure", () => {
+        expect(one(`void g(closure cl = (: 1 :)) {}\nvoid c() { g(); }\n`, LDMud, "g(").hover).toBe("function void g(closure cl=(: 1 :))");
+    });
+
+    it("shows whether the prototype or the definition gives it", () => {
+        expect(one(`void g(int a, int b = 5);\nvoid g(int a, int b) {}\nvoid c() { g(1); }\n`, LDMud, "g(").hover).toBe("function void g(int a, int b=5)");
+        expect(one(`void g(int a, int b);\nvoid g(int a, int b = 5) {}\nvoid c() { g(1); }\n`, LDMud, "g(").hover).toBe("function void g(int a, int b=5)");
+        expect(one(`void g(int a, int b: (: 5 :));\nvoid g(int a, int b) {}\nvoid c() { g(1); }\n`, FluffOS, "g(").hover).toBe("function void g(int a, int b=5)");
+    });
+
+    it("wins over a documented one", () => {
+        expect(one(`/**\n * @param {int} [b=7] - B\n */\nvoid g(int a, int b = 5) {}\nvoid c() { g(1); }\n`, LDMud, "g(").hover).toBe("function void g(int a, int b=5)");
+    });
+
+    it("shows a macro by its name", () => {
+        const macros = `#define CLASS "tell_player"\n#define TWICE(n) ((n) * 2)\n`;
+        expect(one(`${macros}void g(string a = CLASS, int b = TWICE(4)) {}\nvoid c() { g(); }\n`, LDMud, "g(").hover).toBe("function void g(string a=CLASS, int b=TWICE(4))");
+        expect(one(`${macros}void g(string a: (: CLASS :), int b: (: TWICE(4) :)) {}\nvoid c() { g(); }\n`, FluffOS, "g(").hover).toBe("function void g(string a=CLASS, int b=TWICE(4))");
+        expect(one(`${macros}/**\n * @param {string} [a=CLASS]\n * @param {int} [b=TWICE(4)]\n */\nvarargs void g(string a, int b) {}\nvoid c() { g(); }\n`, FluffOS, "g(").hover).toBe("function varargs void g(string a=CLASS, int b=TWICE(4))");
+    });
+
+    it("is kept to one line, and cut short when long", () => {
+        const { hover } = one(`void g(mapping m = ([\n    "alpha": 1,\n    "beta": 2,\n]), string s = "0123456789012345678901234567890123456789012345678901234567890123456789") {}\nvoid c() { g(); }\n`, LDMud, "g(");
+        expect(hover).toBe(`function void g(mapping m=([ "alpha": 1, "beta": 2, ]), string s="01234567890123456789012345678901234567890123456789012345...)`);
+    });
+
+    it("shows on an efun (LDMud efun.h: swap(object obj, int flags = 0))", () => {
+        expect(one(`void c() { swap(this_object()); }\n`, LDMud, "swap(").hover).toBe("function void swap(object obj, int flags=0)");
+    });
+});

@@ -1690,7 +1690,7 @@ export interface NodeFactory {
     createForEachStatement(initializer: ForInitializer | undefined, range: Expression | undefined, statement: Statement): ForEachStatement;
     createDoWhileStatement(statement: Statement, expression: Expression): DoWhileStatement;
     createWhileStatement(statement: Statement, expression: Expression): WhileStatement;
-    createParameterDeclaration(modifiers: readonly Modifier[] | undefined, dotDotDotToken: DotDotDotToken | undefined, name: string | BindingName, ampToken?: AmpersandToken | RefToken, type?: TypeNode, initializer?: Expression): ParameterDeclaration;
+    createParameterDeclaration(modifiers: readonly Modifier[] | undefined, dotDotDotToken: DotDotDotToken | undefined, name: string | BindingName, ampToken?: AmpersandToken | RefToken, type?: TypeNode, initializer?: Expression, colonToken?: ColonToken): ParameterDeclaration;
     /** @internal */ createMissingDeclaration(): MissingDeclaration;
     createCatchStatement(expression: Expression | undefined, block: Block, catchModifiers?: readonly CatchModifier[]): CatchStatement;
 
@@ -4103,6 +4103,7 @@ export interface ParameterDeclaration extends NamedDeclaration, JSDocContainer {
     readonly name: BindingName;                  // Declared parameter name.
     readonly ampToken?: AmpersandToken | RefToken;          // Present on "by ref" parameters
     readonly type?: TypeNode;                    // Optional type annotation
+    readonly colonToken?: ColonToken;            // Present when the initializer is written FluffOS-style, `int b: (: 0 :)`
     readonly initializer?: Expression;           // Optional initializer    
 }
 

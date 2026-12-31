@@ -47,6 +47,8 @@ import {
     isJSDocOverloadTag,
     isJSDocSignature,
     isJSDocParameterTag,
+    getSourceFileOrIncludeOfNode,
+    getSourceTextOfNodeFromSourceFile,
     isJSDocPropertyLikeTag,
     isJSDocText,
     isJSDocTypeLiteral,
@@ -384,8 +386,11 @@ function getCommentDisplayParts(tag: JSDocTag, checker?: TypeChecker): SymbolDis
                 if (isJSDocPropertyLikeTag(tag) && tag.typeExpression) {
                     displayParts.push(textPart(typeExpressionText(tag.typeExpression)), spacePart());
                 }
-                // preserve the [name] optional-parameter brackets from the source
-                const nameText = isJSDocPropertyLikeTag(tag) && tag.isBracketed ? `[${name.getText()}]` : name.getText();
+                // preserve the [name] optional-parameter brackets from the source, and the
+                // default a `[name=default]` gives, so a call site can see what it gets
+                const defaultExpression = isJSDocParameterTag(tag) ? tag.defaultExpression : undefined;
+                const defaultText = defaultExpression && getSourceTextOfNodeFromSourceFile(getSourceFileOrIncludeOfNode(defaultExpression), defaultExpression).replace(/\s+/g, " ").trim();
+                const nameText = isJSDocPropertyLikeTag(tag) && tag.isBracketed ? `[${name.getText()}${defaultText ? `=${defaultText}` : ""}]` : name.getText();
                 displayParts.push(...addComment(nameText));
             } else if (comment) {
                 displayParts.push(...getDisplayPartsFromComment(comment, checker));
