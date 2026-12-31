@@ -105,8 +105,16 @@ function getTagBody(tag: Proto.JSDocTagInfo, filePathConverter: IFilePathToResou
 }
 
 /**
+ * The length of the character literal at `start`, `']'` or `'\\n'`, or 0 when there is none.
+ * A lone quote is not one: LDMud writes a symbol as `'name` and a closure as `#'name`.
+ */
+function characterLiteralLength(text: string, start: number): number {
+    return text[start] === "'" ? /^'(?:\\.[0-9a-fA-F]*|[^'\\\r\n])'/.exec(text.slice(start, start + 12))?.[0].length ?? 0 : 0;
+}
+
+/**
  * The index just past the string, or FluffOS template string, that opens at `start`. A
- * template's `${...}` holds code, which may hold quotes and braces of its own.
+ * template's `${...}` holds code, which may hold literals and braces of its own.
  */
 function endOfQuoted(text: string, start: number): number {
     const quote = text[start];
@@ -125,6 +133,11 @@ function endOfQuoted(text: string, start: number): number {
                 const inner = text[i];
                 if (inner === '"' || inner === '`') {
                     i = endOfQuoted(text, i);
+                    continue;
+                }
+                const character = characterLiteralLength(text, i);
+                if (character) {
+                    i += character;
                     continue;
                 }
                 i++;
@@ -154,10 +167,8 @@ function bracketedNameLength(text: string): number {
         if (ch === '"' || ch === '`') {
             i = endOfQuoted(text, i) - 1;
         }
-        else if (ch === "'") {
-            // a character literal, `']'`; a lone quote is LDMud's `'symbol` or `#'closure`
-            const literal = /^'(?:\\.[0-9a-fA-F]*|[^'\\\r\n])'/.exec(text.slice(i, i + 12));
-            if (literal) i += literal[0].length - 1;
+        else if (characterLiteralLength(text, i)) {
+            i += characterLiteralLength(text, i) - 1;
         }
         else if (ch === '[') {
             depth++;

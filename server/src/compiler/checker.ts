@@ -23538,20 +23538,25 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
          * The value a caller gets for a parameter it leaves out, in the source's own words.
          * A default in the parameter list (LDMud `int b = 0`, FluffOS `int b: (: 0 :)`) is the
          * driver's own; failing that, the one the doc comment gives as `@param [b=0]`. A
-         * prototype and its definition are one function, so either may carry it.
+         * prototype and its definition are one function, so either may carry it; an efun's
+         * declarations are overloads, and each keeps its own.
          *
          * The text is the source's rather than the expression printed back, so a macro shows
-         * by its name and not by what it expands to.
+         * by its name and not by what it expands to. A parameter that itself comes out of a
+         * macro has no text of its own to show, and shows no default.
          */
         function getDefaultValueOfParameterForDisplay(declaration: ParameterDeclaration | JSDocParameterTag): string | undefined {
             if (isJSDocParameterTag(declaration)) {
                 return defaultValueText(declaration.defaultExpression);
             }
             const index = declaration.parent?.parameters?.indexOf(declaration) ?? -1;
-            const declarations = index >= 0 && declaration.parent.symbol?.declarations;
-            const counterparts = declarations
-                ? mapDefined(declarations, d => d === declaration.parent ? declaration : isFunctionLike(d) ? d.parameters[index] : undefined)
-                : [declaration];
+            const declarations = index >= 0 && !getSourceFileOfNode(declaration)?.isDefaultLib && declaration.parent.symbol?.declarations;
+            const counterparts = filter(
+                declarations
+                    ? mapDefined(declarations, d => d === declaration.parent ? declaration : isFunctionLike(d) ? tryCast(d.parameters[index], isParameter) : undefined)
+                    : [declaration],
+                p => !isInMacroContext(p.name),
+            );
             return firstDefined(counterparts, p => defaultValueText(p.initializer, !!p.colonToken))
                 || firstDefined(counterparts, p => firstDefined(getJSDocParameterTags(p), tag => defaultValueText(tag.defaultExpression)));
         }
@@ -23561,9 +23566,13 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
                 return undefined;
             }
             // FluffOS wraps the value in a functional that the driver evaluates at the call,
-            // `object who: (: this_player() :)`; the value is what is inside.
-            if (isColonForm && isInlineClosureExpression(expression) && !length(expression.arguments) && !isBlock(expression.body) && !nodeIsMissing(expression.body)) {
-                expression = expression.body;
+            // `object who: (: this_player() :)`; the value is what is inside. A functional
+            // with a list for a body, `(: foo, "x" :)`, is a call and shows whole.
+            if (isColonForm && isInlineClosureExpression(expression) && !length(expression.arguments)) {
+                const body: Node | NodeArray<Node> = expression.body;
+                if (!isArray(body) && !isBlock(body) && !nodeIsMissing(body)) {
+                    expression = body as Expression;
+                }
             }
             // One line, however the source lays it out, and short enough to leave the signature readable.
             const maxLength = 60;

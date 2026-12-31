@@ -500,7 +500,9 @@ export function getSingleLineSourceText(text: string): string {
  * @internal
  */
 export function getSingleLineSourceTextOfNode(node: Node): string {
-    const text = getSourceTextOfNodeFromSourceFile(getSourceFileOrIncludeOfNode(node), node);
+    const sourceFile = getSourceFileOrIncludeOfNode(node);
+    if (!sourceFile) return "";
+    const text = getSourceTextOfNodeFromSourceFile(sourceFile, node);
     return getSingleLineSourceText(isInJSDoc(node) ? text.replace(/(\r?\n)[ \t]*\*(?!\/)/g, "$1") : text);
 }
 

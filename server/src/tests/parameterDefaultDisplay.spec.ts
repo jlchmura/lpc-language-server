@@ -151,6 +151,13 @@ void c() { g(); }
         expect(markdown).toContain("*@param* `{string}` `` [s=`a ] ${ f(`b ]`) } // c`] `` — The text");
     });
 
+    it("reads a brace inside a character literal in a template's ${...} as text", () => {
+        const { params, markdown } = one("/**\n * @param {string} [s=`${ '{' } ] ${ '}' }`] - The text\n * @param {int} [n=1] - N\n */\nvarargs void g(string s, int n) {}\nvoid c() { g(); }\n", FluffOS, "g(");
+        expect(params).toEqual(["{string} [s=`${ '{' } ] ${ '}' }`] - The text", "{int} [n=1] - N"]);
+        expect(markdown).toContain("*@param* `{string}` `` [s=`${ '{' } ] ${ '}' }`] `` — The text");
+        expect(markdown).toContain("*@param* `{int}` `[n=1]` — N");
+    });
+
     it("leaves a bracketed name with no default as it was", () => {
         const { hover, params, markdown } = one(`/**\n * @param {string} [cl] - The message class\n */\nvarargs void g(string cl) {}\nvoid c() { g(); }\n`, FluffOS, "g(");
         expect(hover).toBe("function varargs void g(string cl)");
@@ -227,6 +234,13 @@ describe("a default in the parameter list", () => {
             .toBe("function void g(string s=`a\\n  b \\` c`)");
     });
 
+    it("shows a functional with a list for a body whole", () => {
+        const source = `string foo(string x) { return x; }\nvoid g(mixed value: (: foo, "x" :), int n: (: 1 :)) {}\nvoid c() { g(); }\n`;
+        const { hover, help } = one(source, FluffOS, "g(");
+        expect(hover).toBe(`function void g(mixed value=(: foo, "x" :), int n=1)`);
+        expect(help).toEqual([`mixed value=(: foo, "x" :), int n=1`]);
+    });
+
     it("leaves a comment out of the default", () => {
         const { hover } = one(`void g(mapping m = ([\n  "a": 1, // don't "quote\n  "b": /* two */ 2,\n]), int n = 4 / 2) {}\nvoid c() { g(); }\n`, LDMud, "g(");
         expect(hover).toBe(`function void g(mapping m=([ "a": 1, "b": 2, ]), int n=4 / 2)`);
@@ -256,6 +270,13 @@ describe("a default in the parameter list", () => {
         expect(one(`${macros}void g(string a = CLASS, int b = TWICE(4)) {}\nvoid c() { g(); }\n`, LDMud, "g(").hover).toBe("function void g(string a=CLASS, int b=TWICE(4))");
         expect(one(`${macros}void g(string a: (: CLASS :), int b: (: TWICE(4) :)) {}\nvoid c() { g(); }\n`, FluffOS, "g(").hover).toBe("function void g(string a=CLASS, int b=TWICE(4))");
         expect(one(`${macros}/**\n * @param {string} [a=CLASS]\n * @param {int} [b=TWICE(4)]\n */\nvarargs void g(string a, int b) {}\nvoid c() { g(); }\n`, FluffOS, "g(").hover).toBe("function varargs void g(string a=CLASS, int b=TWICE(4))");
+    });
+
+    it("shows no default for a parameter that comes out of a macro", () => {
+        // the parameter has no text of its own at the use site, only the macro's name
+        expect(one(`#define ARGS int a = 5, string s = "x"\nvoid g(ARGS) {}\nvoid c() { g(); }\n`, LDMud, "g(").hover).toBe("function void g(int a, string s)");
+        expect(one(`#define PROTO void g(int a = 5)\nPROTO {}\nvoid c() { g(); }\n`, LDMud, "g(").hover).toBe("function void g(int a)");
+        expect(one(`#define ARG(n, v) int n: (: v :)\nvoid g(ARG(a, 5), ARG(b, 6)) {}\nvoid c() { g(); }\n`, FluffOS, "g(").hover).toBe("function void g(int a, int b)");
     });
 
     it("is kept to one line, and cut short when long", () => {
