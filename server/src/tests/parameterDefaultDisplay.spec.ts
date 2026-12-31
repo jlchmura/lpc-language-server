@@ -303,4 +303,30 @@ describe("a default in the parameter list", () => {
     it("shows on an efun (LDMud efun.h: swap(object obj, int flags = 0))", () => {
         expect(one(`void c() { swap(this_object()); }\n`, LDMud, "swap(").hover).toBe("function void swap(object obj, int flags=0)");
     });
+
+    it("shows on a prototype when only the definition gives it", () => {
+        const source = `void g(int a, int b);\nvoid g(int a, int b = 5) {}\n`;
+        expect(one(source, LDMud, "g(int a, int b);").hover).toBe("function void g(int a, int b=5)");
+    });
+
+    it("counts the braces inside a template string's ${...}", () => {
+        // the `}` of an array or a block is not the one that ends the `${`
+        expect(one("void g(string s: (: `${ ({ 1 })[0]   +  1 }  b` :)) {}\nvoid c() { g(); }\n", FluffOS, "g(").hover)
+            .toBe("function void g(string s=`${ ({ 1 })[0] + 1 }  b`)");
+        expect(one("void g(string s: (: `${ evaluate(function int () { return 1; })   +  1 }  b` :)) {}\nvoid c() { g(); }\n", FluffOS, "g(").hover)
+            .toBe("function void g(string s=`${ evaluate(function int () { return 1; }) + 1 }  b`)");
+    });
+
+    it("stays on one line when a call breaks after its (", () => {
+        const source = `int f(int x) { return x; }\nvoid g(int n = f(\n    1)) {}\nvoid c() { g(); }\n`;
+        expect(one(source, LDMud, "g(").hover).not.toContain("\n");
+    });
+
+    it("completes and gives signature help right after FluffOS's colon", () => {
+        const text = `void g(int a, string s: (: "x" :)) {}\n`;
+        const { ls, abs } = createTestLanguageService({ "test.c": text }, { driverType: FluffOS });
+        const afterColon = text.indexOf(":") + 1;
+        expect(() => ls.getCompletionsAtPosition(abs("test.c"), afterColon, {})).not.toThrow();
+        expect(() => ls.getSignatureHelpItems(abs("test.c"), afterColon, undefined)).not.toThrow();
+    });
 });
