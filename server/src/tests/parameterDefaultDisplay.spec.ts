@@ -125,6 +125,26 @@ void c() { g(); }
         expect(markdown).toContain("*@param* `{int*}` `[ids=({ 1 })]` — The ids");
     });
 
+    it("drops the comment's margin from a default that runs over a line", () => {
+        const { hover, params } = one(`/**
+ * @param {mapping} [m=([ "a": 1,
+ *   "b": 2 ])] - The map
+ * @param {int} [n=2 *
+ *   3] - The count
+ */
+varargs void g(mapping m, int n) {}
+void c() { g(); }
+`, FluffOS, "g(");
+        expect(hover).toBe(`function varargs void g(mapping m=([ "a": 1, "b": 2 ]), int n=2 * 3)`);
+        expect(params).toEqual([`{mapping} [m=([ "a": 1, "b": 2 ])] - The map`, `{int} [n=2 * 3] - The count`]);
+    });
+
+    it("fences a default holding a backtick so the hover's code span survives", () => {
+        const { params, markdown } = one("/**\n * @param {string} [s=\"`x`\"] - The text\n */\nvarargs void g(string s) {}\nvoid c() { g(); }\n", FluffOS, "g(");
+        expect(params).toEqual(["{string} [s=\"`x`\"] - The text"]);
+        expect(markdown).toContain("*@param* `{string}` `` [s=\"`x`\"] `` — The text");
+    });
+
     it("leaves a bracketed name with no default as it was", () => {
         const { hover, params, markdown } = one(`/**\n * @param {string} [cl] - The message class\n */\nvarargs void g(string cl) {}\nvoid c() { g(); }\n`, FluffOS, "g(");
         expect(hover).toBe("function varargs void g(string cl)");
@@ -182,6 +202,24 @@ describe("a default in the parameter list", () => {
         expect(one(`void g(string s = "a\\\n  b") {}\nvoid c() { g(); }\n`, LDMud, "g(").hover).toBe(`function void g(string s="a  b")`);
         const documented = one(`/**\n * @param {string} [s="a\\\n  b"] - S\n */\nvarargs void g(string s) {}\nvoid c() { g(); }\n`, FluffOS, "g(");
         expect(documented.hover).not.toContain("\n");
+    });
+
+    it("reads a backslash with the character it escapes", () => {
+        // two backslashes, then a real line break: a backslash and a line break, not a continuation
+        expect(one(`void g(string s: (: "a\\\\\n  b" :)) {}\nvoid c() { g(); }\n`, FluffOS, "g(").hover).toBe(`function void g(string s="a\\\\\\n  b")`);
+        // three: a backslash, then a continuation
+        expect(one(`void g(string s = "a\\\\\\\n  b") {}\nvoid c() { g(); }\n`, LDMud, "g(").hover).toBe(`function void g(string s="a\\\\  b")`);
+        expect(one(`void g(string s = "a\\\\", string t = "b") {}\nvoid c() { g(); }\n`, LDMud, "g(").hover).toBe(`function void g(string s="a\\\\", string t="b")`);
+    });
+
+    it("leaves a comment out of the default", () => {
+        const { hover } = one(`void g(mapping m = ([\n  "a": 1, // don't "quote\n  "b": /* two */ 2,\n]), int n = 4 / 2) {}\nvoid c() { g(); }\n`, LDMud, "g(");
+        expect(hover).toBe(`function void g(mapping m=([ "a": 1, "b": 2, ]), int n=4 / 2)`);
+    });
+
+    it("keeps a FluffOS text block's text, on one line", () => {
+        const { hover } = one(`void g(string s: (: @TEXT\nline  one\nTEXT\n:), int n: (: 1 :)) {}\nvoid c() { g(); }\n`, FluffOS, "g(");
+        expect(hover).toBe(`function void g(string s=@TEXT\\nline  one\\nTEXT, int n=1)`);
     });
 
     it("leaves an LDMud closure default a closure", () => {

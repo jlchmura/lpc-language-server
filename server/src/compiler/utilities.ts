@@ -391,50 +391,94 @@ export function getSourceFileOrIncludeOfNode(node: Node | undefined, topLevelInc
 }
 
 /**
- * Where the string or character literal that starts at `start` ends, or -1 when none starts
- * there. A lone `'` is not a literal: LDMud writes a symbol as `'name` and a closure as `#'name`.
- */
-function getEndOfQuotedLiteral(text: string, start: number): number {
-    const quote = text[start];
-    if (quote === '"') {
-        for (let i = start + 1; i < text.length; i++) {
-            if (text[i] === "\\") i++;
-            else if (text[i] === '"') return i + 1;
-        }
-        return text.length;
-    }
-    if (quote === "'") {
-        const literal = /^'(?:\\.[0-9a-fA-F]*|[^'\\\r\n])'/.exec(text.slice(start, start + 12));
-        return literal ? start + literal[0].length : -1;
-    }
-    return -1;
-}
-
-/**
- * Source text on one line: each run of whitespace between tokens becomes one space, while a
- * string or character literal keeps its own, since there it is part of the value. A line
- * break inside a string (FluffOS allows one) is part of the value too, so it is written as
- * the `\n` it stands for; a backslash at the end of a line only continues the string.
+ * Source text on one line, for showing an expression inside a signature.
+ *
+ * Between tokens, each run of whitespace becomes one space, and a comment goes the same way.
+ * Inside a string or character literal the text is the value, so it is kept: its spaces stay,
+ * and a line break (FluffOS allows a raw one in a string) is written as the `\n` it stands
+ * for. A backslash at the end of a line only continues the string, so both are dropped; any
+ * other backslash is read with the character it escapes, which keeps `\\` before a line
+ * break a backslash and a line break. A FluffOS text block (`@MARK` to `MARK`) is a string
+ * too, and keeps its text the same way.
  *
  * @internal
  */
 export function getSingleLineSourceText(text: string): string {
+    const isLineBreak = (ch: string | undefined) => ch === "\n" || ch === "\r";
+    const lineBreakLength = (at: number) => text[at] === "\r" && text[at + 1] === "\n" ? 2 : 1;
     let result = "";
+    const space = () => {
+        if (result && !result.endsWith(" ")) result += " ";
+    };
     for (let i = 0; i < text.length;) {
-        const end = getEndOfQuotedLiteral(text, i);
-        if (end >= 0) {
-            result += text.slice(i, end).replace(/\\\r?\n/g, "").replace(/\r?\n|\r/g, "\\n");
-            i = end;
+        const ch = text[i];
+        if (ch === '"') {
+            result += ch;
+            for (i++; i < text.length;) {
+                const inner = text[i];
+                if (inner === "\\" && isLineBreak(text[i + 1])) {
+                    i += 1 + lineBreakLength(i + 1);
+                }
+                else if (inner === "\\") {
+                    result += text.slice(i, i + 2);
+                    i += 2;
+                }
+                else if (isLineBreak(inner)) {
+                    result += "\\n";
+                    i += lineBreakLength(i);
+                }
+                else {
+                    result += inner;
+                    i++;
+                    if (inner === '"') break;
+                }
+            }
+            continue;
         }
-        else if (/\s/.test(text[i])) {
-            while (i < text.length && /\s/.test(text[i])) i++;
-            result += " ";
+        const block = ch === "@" ? /^@@?([A-Za-z_]\w*)[ \t]*\r?\n/.exec(text.slice(i)) : undefined;
+        if (block) {
+            const close = new RegExp(`\\n${block[1]}(?!\\w)`).exec(text.slice(i));
+            const end = close ? i + close.index + close[0].length : text.length;
+            result += text.slice(i, end).replace(/\r?\n|\r/g, "\\n");
+            i = end;
+            continue;
+        }
+        // A lone `'` is not a literal: LDMud writes a symbol as `'name` and a closure as `#'name`.
+        const character = ch === "'" ? /^'(?:\\.[0-9a-fA-F]*|[^'\\\r\n])'/.exec(text.slice(i, i + 12)) : undefined;
+        if (character) {
+            result += character[0];
+            i += character[0].length;
+        }
+        else if (ch === "/" && text[i + 1] === "/") {
+            while (i < text.length && !isLineBreak(text[i])) i++;
+            space();
+        }
+        else if (ch === "/" && text[i + 1] === "*") {
+            const close = text.indexOf("*/", i + 2);
+            i = close < 0 ? text.length : close + 2;
+            space();
+        }
+        else if (/\s/.test(ch)) {
+            i++;
+            space();
         }
         else {
-            result += text[i++];
+            result += ch;
+            i++;
         }
     }
     return result.trim();
+}
+
+/**
+ * An expression's source text on one line (see getSingleLineSourceText). One written inside
+ * a doc comment loses the comment's `*` margin where it runs over a line.
+ *
+ * @internal
+ */
+export function getSingleLineSourceTextOfNode(node: Node): string {
+    const text = getSourceTextOfNodeFromSourceFile(getSourceFileOrIncludeOfNode(node), node);
+    return getSingleLineSourceText(isInJSDoc(node) ? text.replace(/(\r?\n)[ \t]*\*(?!\/)/g, "$1") : text);
 }
 
 /** @internal */

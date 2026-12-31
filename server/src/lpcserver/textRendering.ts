@@ -25,7 +25,7 @@ function getTagDocumentation(
                 const type = body[1];
                 const param = body[2];
                 const doc = body[3];
-                const label = `*@${tag.name}* ${type ? `\`${type}\` ` : ''}\`${param}\``;
+                const label = `*@${tag.name}* ${type ? `${codeSpan(type)} ` : ''}${codeSpan(param)}`;
                 if (!doc) {
                     return label;
                 }
@@ -70,6 +70,19 @@ function getTagDocumentation(
     return label + (text.match(/\r\n|\n/g) ? '  \n' + text : ` \u2014 ${text}`);
 }
 
+
+/**
+ * Text as a markdown code span. Text holding a backtick of its own, such as a default of
+ * "`x`", needs a longer fence than the runs inside it.
+ */
+function codeSpan(text: string): string {
+    const longestRun = Math.max(0, ...(text.match(/`+/g) ?? []).map(run => run.length));
+    if (!longestRun) {
+        return `\`${text}\``;
+    }
+    const fence = "`".repeat(longestRun + 1);
+    return `${fence} ${text} ${fence}`;
+}
 
 function getTagBody(tag: Proto.JSDocTagInfo, filePathConverter: IFilePathToResourceConverter): Array<string> | undefined {
     if (tag.name === 'template') {
