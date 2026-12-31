@@ -394,12 +394,14 @@ export function getSourceFileOrIncludeOfNode(node: Node | undefined, topLevelInc
  * Source text on one line, for showing an expression inside a signature.
  *
  * Between tokens, each run of whitespace becomes one space, and a comment goes the same way.
- * Inside a string or character literal the text is the value, so it is kept: its spaces stay,
- * and a line break (FluffOS allows a raw one in a string) is written as the `\n` it stands
- * for. A backslash at the end of a line only continues the string, so both are dropped; any
- * other backslash is read with the character it escapes, which keeps `\\` before a line
- * break a backslash and a line break. A FluffOS text block (`@MARK` to `MARK`) is a string
- * too, and keeps its text the same way.
+ * Inside a literal the text is the value, so it is kept: its spaces stay, and a line break
+ * (FluffOS allows a raw one in a string) is written as the `\n` it stands for. A backslash
+ * at the end of a line only continues the literal, so both are dropped; any other backslash
+ * is read with the character it escapes, which keeps `\\` before a line break a backslash
+ * and a line break.
+ *
+ * The literals are a string, a character, a FluffOS template string (whose `${...}` holds
+ * code again) and a FluffOS text block (`@MARK` to `MARK`).
  *
  * @internal
  */
@@ -407,67 +409,88 @@ export function getSingleLineSourceText(text: string): string {
     const isLineBreak = (ch: string | undefined) => ch === "\n" || ch === "\r";
     const lineBreakLength = (at: number) => text[at] === "\r" && text[at + 1] === "\n" ? 2 : 1;
     let result = "";
-    const space = () => {
+    let i = 0;
+    code(/*insideTemplate*/ false);
+    return result.trim();
+
+    function space() {
         if (result && !result.endsWith(" ")) result += " ";
-    };
-    for (let i = 0; i < text.length;) {
-        const ch = text[i];
-        if (ch === '"') {
-            result += ch;
-            for (i++; i < text.length;) {
-                const inner = text[i];
-                if (inner === "\\" && isLineBreak(text[i + 1])) {
-                    i += 1 + lineBreakLength(i + 1);
-                }
-                else if (inner === "\\") {
-                    result += text.slice(i, i + 2);
-                    i += 2;
-                }
-                else if (isLineBreak(inner)) {
-                    result += "\\n";
-                    i += lineBreakLength(i);
-                }
-                else {
-                    result += inner;
-                    i++;
-                    if (inner === '"') break;
-                }
+    }
+
+    /** Code, to the end of the text or, inside a template's `${`, to the `}` that closes it. */
+    function code(insideTemplate: boolean) {
+        let braces = 0;
+        while (i < text.length) {
+            const ch = text[i];
+            if (ch === '"' || ch === "`") {
+                quoted(ch);
+                continue;
             }
-            continue;
-        }
-        const block = ch === "@" ? /^@@?([A-Za-z_]\w*)[ \t]*\r?\n/.exec(text.slice(i)) : undefined;
-        if (block) {
-            const close = new RegExp(`\\n${block[1]}(?!\\w)`).exec(text.slice(i));
-            const end = close ? i + close.index + close[0].length : text.length;
-            result += text.slice(i, end).replace(/\r?\n|\r/g, "\\n");
-            i = end;
-            continue;
-        }
-        // A lone `'` is not a literal: LDMud writes a symbol as `'name` and a closure as `#'name`.
-        const character = ch === "'" ? /^'(?:\\.[0-9a-fA-F]*|[^'\\\r\n])'/.exec(text.slice(i, i + 12)) : undefined;
-        if (character) {
-            result += character[0];
-            i += character[0].length;
-        }
-        else if (ch === "/" && text[i + 1] === "/") {
-            while (i < text.length && !isLineBreak(text[i])) i++;
-            space();
-        }
-        else if (ch === "/" && text[i + 1] === "*") {
-            const close = text.indexOf("*/", i + 2);
-            i = close < 0 ? text.length : close + 2;
-            space();
-        }
-        else if (/\s/.test(ch)) {
-            i++;
-            space();
-        }
-        else {
-            result += ch;
-            i++;
+            const block = ch === "@" ? /^@@?([A-Za-z_]\w*)[ \t]*\r?\n/.exec(text.slice(i)) : undefined;
+            if (block) {
+                const close = new RegExp(`\\n${block[1]}(?!\\w)`).exec(text.slice(i));
+                const end = close ? i + close.index + close[0].length : text.length;
+                result += text.slice(i, end).replace(/\r?\n|\r/g, "\\n");
+                i = end;
+                continue;
+            }
+            // A lone `'` is not a literal: LDMud writes a symbol as `'name` and a closure as `#'name`.
+            const character = ch === "'" ? /^'(?:\\.[0-9a-fA-F]*|[^'\\\r\n])'/.exec(text.slice(i, i + 12)) : undefined;
+            if (character) {
+                result += character[0];
+                i += character[0].length;
+            }
+            else if (ch === "/" && text[i + 1] === "/") {
+                while (i < text.length && !isLineBreak(text[i])) i++;
+                space();
+            }
+            else if (ch === "/" && text[i + 1] === "*") {
+                const close = text.indexOf("*/", i + 2);
+                i = close < 0 ? text.length : close + 2;
+                space();
+            }
+            else if (/\s/.test(ch)) {
+                i++;
+                space();
+            }
+            else {
+                if (insideTemplate && ch === "}" && braces-- === 0) return;
+                if (ch === "{") braces++;
+                result += ch;
+                i++;
+            }
         }
     }
-    return result.trim();
+
+    /** A string, or a template string with its `${...}` parts, from its opening quote on. */
+    function quoted(quote: string) {
+        result += quote;
+        i++;
+        while (i < text.length) {
+            const ch = text[i];
+            if (ch === "\\" && isLineBreak(text[i + 1])) {
+                i += 1 + lineBreakLength(i + 1);
+            }
+            else if (ch === "\\") {
+                result += text.slice(i, i + 2);
+                i += 2;
+            }
+            else if (isLineBreak(ch)) {
+                result += "\\n";
+                i += lineBreakLength(i);
+            }
+            else if (quote === "`" && ch === "$" && text[i + 1] === "{") {
+                result += "${";
+                i += 2;
+                code(/*insideTemplate*/ true);
+            }
+            else {
+                result += ch;
+                i++;
+                if (ch === quote) return;
+            }
+        }
+    }
 }
 
 /**

@@ -105,6 +105,41 @@ function getTagBody(tag: Proto.JSDocTagInfo, filePathConverter: IFilePathToResou
 }
 
 /**
+ * The index just past the string, or FluffOS template string, that opens at `start`. A
+ * template's `${...}` holds code, which may hold quotes and braces of its own.
+ */
+function endOfQuoted(text: string, start: number): number {
+    const quote = text[start];
+    let i = start + 1;
+    while (i < text.length) {
+        const ch = text[i];
+        if (ch === '\\') {
+            i += 2;
+        }
+        else if (ch === quote) {
+            return i + 1;
+        }
+        else if (quote === '`' && ch === '$' && text[i + 1] === '{') {
+            let braces = 0;
+            for (i += 2; i < text.length;) {
+                const inner = text[i];
+                if (inner === '"' || inner === '`') {
+                    i = endOfQuoted(text, i);
+                    continue;
+                }
+                i++;
+                if (inner === '}' && braces-- === 0) break;
+                if (inner === '{') braces++;
+            }
+        }
+        else {
+            i++;
+        }
+    }
+    return text.length;
+}
+
+/**
  * The length of a leading `[name]` or `[name=default]`, or 0 when the text does not start
  * with one. The default is an expression, so it may hold spaces and brackets of its own:
  * `[opts=([ "depth": 1 ])]`.
@@ -116,11 +151,8 @@ function bracketedNameLength(text: string): number {
     let depth = 0;
     for (let i = 0; i < text.length; i++) {
         const ch = text[i];
-        if (ch === '"') {
-            // a string literal ends at its next unescaped quote
-            for (i++; i < text.length && text[i] !== '"'; i++) {
-                if (text[i] === '\\') i++;
-            }
+        if (ch === '"' || ch === '`') {
+            i = endOfQuoted(text, i) - 1;
         }
         else if (ch === "'") {
             // a character literal, `']'`; a lone quote is LDMud's `'symbol` or `#'closure`

@@ -23562,7 +23562,7 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
             }
             // FluffOS wraps the value in a functional that the driver evaluates at the call,
             // `object who: (: this_player() :)`; the value is what is inside.
-            if (isColonForm && isInlineClosureExpression(expression) && !length(expression.arguments) && isExpression(expression.body) && !nodeIsMissing(expression.body)) {
+            if (isColonForm && isInlineClosureExpression(expression) && !length(expression.arguments) && !isBlock(expression.body) && !nodeIsMissing(expression.body)) {
                 expression = expression.body;
             }
             // One line, however the source lays it out, and short enough to leave the signature readable.

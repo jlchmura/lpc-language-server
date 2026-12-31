@@ -145,6 +145,12 @@ void c() { g(); }
         expect(markdown).toContain("*@param* `{string}` `` [s=\"`x`\"] `` — The text");
     });
 
+    it("reads a bracket inside a template string default as part of the default", () => {
+        const { params, markdown } = one("/**\n * @param {string} [s=`a ] ${ f(`b ]`) } // c`] - The text\n */\nvarargs void g(string s) {}\nstring f(string x) { return x; }\nvoid c() { g(); }\n", FluffOS, "g(");
+        expect(params).toEqual(["{string} [s=`a ] ${ f(`b ]`) } // c`] - The text"]);
+        expect(markdown).toContain("*@param* `{string}` `` [s=`a ] ${ f(`b ]`) } // c`] `` — The text");
+    });
+
     it("leaves a bracketed name with no default as it was", () => {
         const { hover, params, markdown } = one(`/**\n * @param {string} [cl] - The message class\n */\nvarargs void g(string cl) {}\nvoid c() { g(); }\n`, FluffOS, "g(");
         expect(hover).toBe("function varargs void g(string cl)");
@@ -210,6 +216,15 @@ describe("a default in the parameter list", () => {
         // three: a backslash, then a continuation
         expect(one(`void g(string s = "a\\\\\\\n  b") {}\nvoid c() { g(); }\n`, LDMud, "g(").hover).toBe(`function void g(string s="a\\\\  b")`);
         expect(one(`void g(string s = "a\\\\", string t = "b") {}\nvoid c() { g(); }\n`, LDMud, "g(").hover).toBe(`function void g(string s="a\\\\", string t="b")`);
+    });
+
+    it("keeps a FluffOS template string's text, and reads its ${...} as code", () => {
+        expect(one("void g(string s: (: `http://x  y` :), int n: (: 1 :)) {}\nvoid c() { g(); }\n", FluffOS, "g(").hover)
+            .toBe("function void g(string s=`http://x  y`, int n=1)");
+        expect(one("void g(int a, string s: (: `a  ${ a  /* note */ +  1 } // b ${ `in  ${ a }` } \"q` :)) {}\nvoid c() { g(1); }\n", FluffOS, "g(").hover)
+            .toBe("function void g(int a, string s=`a  ${ a + 1 } // b ${ `in  ${ a }` } \"q`)");
+        expect(one("void g(string s: (: `a\n  b \\` c` :)) {}\nvoid c() { g(); }\n", FluffOS, "g(").hover)
+            .toBe("function void g(string s=`a\\n  b \\` c`)");
     });
 
     it("leaves a comment out of the default", () => {
