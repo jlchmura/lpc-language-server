@@ -390,7 +390,8 @@ function getCommentDisplayParts(tag: JSDocTag, checker?: TypeChecker): SymbolDis
                 const defaultExpression = isJSDocParameterTag(tag) ? tag.defaultExpression : undefined;
                 const defaultText = defaultExpression && getSingleLineSourceTextOfNode(defaultExpression);
                 const nameText = isJSDocPropertyLikeTag(tag) && tag.isBracketed ? `[${name.getText()}${defaultText ? `=${defaultText}` : ""}]` : name.getText();
-                displayParts.push(...addComment(nameText));
+                // a parameter's name is labelled as one with or without a comment after it
+                displayParts.push(...(isJSDocParameterTag(tag) && !comment ? [parameterNamePart(nameText)] : addComment(nameText)));
             } else if (comment) {
                 displayParts.push(...getDisplayPartsFromComment(comment, checker));
             }

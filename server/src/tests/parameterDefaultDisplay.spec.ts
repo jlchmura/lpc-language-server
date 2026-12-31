@@ -25,7 +25,7 @@ function display(files: Record<string, string>, driver: lpc.LanguageVariant, cal
     return {
         hover: info?.displayParts?.map(p => p.text).join("") ?? "",
         params: tags.filter(t => t.name === "param").map(t => t.text),
-        markdown: tagsToMarkdown(tags as any, converter),
+        markdown: tagsToMarkdown((info?.tags ?? []) as any, converter),
         help: (help?.items ?? []).map(item => item.parameters.map(p => p.displayParts.map(d => d.text).join("")).join(", ")),
     };
 }

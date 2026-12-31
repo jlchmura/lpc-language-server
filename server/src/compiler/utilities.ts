@@ -391,119 +391,48 @@ export function getSourceFileOrIncludeOfNode(node: Node | undefined, topLevelInc
 }
 
 /**
- * Source text on one line, for showing an expression inside a signature.
- *
- * Between tokens, each run of whitespace becomes one space, and a comment goes the same way.
- * Inside a literal the text is the value, so it is kept: its spaces stay, and a line break
- * (FluffOS allows a raw one in a string) is written as the `\n` it stands for. A backslash
- * at the end of a line only continues the literal, so both are dropped; any other backslash
- * is read with the character it escapes, which keeps `\\` before a line break a backslash
- * and a line break.
- *
- * The literals are a string, a character, a FluffOS template string (whose `${...}` holds
- * code again) and a FluffOS text block (`@MARK` to `MARK`).
- *
- * @internal
- */
-export function getSingleLineSourceText(text: string): string {
-    const isLineBreak = (ch: string | undefined) => ch === "\n" || ch === "\r";
-    const lineBreakLength = (at: number) => text[at] === "\r" && text[at + 1] === "\n" ? 2 : 1;
-    let result = "";
-    let i = 0;
-    code(/*insideTemplate*/ false);
-    return result.trim();
-
-    function space() {
-        if (result && !result.endsWith(" ")) result += " ";
-    }
-
-    /** Code, to the end of the text or, inside a template's `${`, to the `}` that closes it. */
-    function code(insideTemplate: boolean) {
-        let braces = 0;
-        while (i < text.length) {
-            const ch = text[i];
-            if (ch === '"' || ch === "`") {
-                quoted(ch);
-                continue;
-            }
-            const block = ch === "@" ? /^@@?([A-Za-z_]\w*)[ \t]*\r?\n/.exec(text.slice(i)) : undefined;
-            if (block) {
-                const close = new RegExp(`\\n${block[1]}(?!\\w)`).exec(text.slice(i));
-                const end = close ? i + close.index + close[0].length : text.length;
-                result += text.slice(i, end).replace(/\r?\n|\r/g, "\\n");
-                i = end;
-                continue;
-            }
-            // A lone `'` is not a literal: LDMud writes a symbol as `'name` and a closure as `#'name`.
-            const character = ch === "'" ? /^'(?:\\.[0-9a-fA-F]*|[^'\\\r\n])'/.exec(text.slice(i, i + 12)) : undefined;
-            if (character) {
-                result += character[0];
-                i += character[0].length;
-            }
-            else if (ch === "/" && text[i + 1] === "/") {
-                while (i < text.length && !isLineBreak(text[i])) i++;
-                space();
-            }
-            else if (ch === "/" && text[i + 1] === "*") {
-                const close = text.indexOf("*/", i + 2);
-                i = close < 0 ? text.length : close + 2;
-                space();
-            }
-            else if (/\s/.test(ch)) {
-                i++;
-                space();
-            }
-            else {
-                if (insideTemplate && ch === "}" && braces-- === 0) return;
-                if (ch === "{") braces++;
-                result += ch;
-                i++;
-            }
-        }
-    }
-
-    /** A string, or a template string with its `${...}` parts, from its opening quote on. */
-    function quoted(quote: string) {
-        result += quote;
-        i++;
-        while (i < text.length) {
-            const ch = text[i];
-            if (ch === "\\" && isLineBreak(text[i + 1])) {
-                i += 1 + lineBreakLength(i + 1);
-            }
-            else if (ch === "\\") {
-                result += text.slice(i, i + 2);
-                i += 2;
-            }
-            else if (isLineBreak(ch)) {
-                result += "\\n";
-                i += lineBreakLength(i);
-            }
-            else if (quote === "`" && ch === "$" && text[i + 1] === "{") {
-                result += "${";
-                i += 2;
-                code(/*insideTemplate*/ true);
-            }
-            else {
-                result += ch;
-                i++;
-                if (ch === quote) return;
-            }
-        }
-    }
-}
-
-/**
- * An expression's source text on one line (see getSingleLineSourceText). One written inside
- * a doc comment loses the comment's `*` margin where it runs over a line.
+ * A node's source text on one line, for showing an expression inside a signature. The trivia
+ * between two tokens becomes one space. A token's own text is kept, except that a line break
+ * inside a literal is written as the `\n` it stands for, or dropped where a backslash continues
+ * the line.
  *
  * @internal
  */
 export function getSingleLineSourceTextOfNode(node: Node): string {
     const sourceFile = getSourceFileOrIncludeOfNode(node);
     if (!sourceFile) return "";
-    const text = getSourceTextOfNodeFromSourceFile(sourceFile, node);
-    return getSingleLineSourceText(isInJSDoc(node) ? text.replace(/(\r?\n)[ \t]*\*(?!\/)/g, "$1") : text);
+    const scanner = createScanner(sourceFile.languageVersion, /*skipTrivia*/ true, /*shouldSkipNonParsableDirectives*/ false, sourceFile.languageVariant, sourceFile.text, /*onError*/ undefined, node.pos, node.end - node.pos);
+    scanner.setSkipJsDocLeadingAsterisks(isInJSDoc(node));
+    // The brace depth at each open `${`, to tell the `}` that resumes a template from any other.
+    const templateDepths: number[] = [];
+    let braceDepth = 0;
+    let result = "";
+    for (let token = scanner.scan(); token !== SyntaxKind.EndOfFileToken; token = scanner.scan()) {
+        if (token === SyntaxKind.CloseBraceToken) {
+            if (lastOrUndefined(templateDepths) === braceDepth) {
+                templateDepths.pop();
+                token = scanner.reScanTemplateToken(/*isTaggedTemplate*/ false);
+            }
+            else {
+                braceDepth--;
+            }
+        }
+        else if (token === SyntaxKind.OpenBraceToken || token === SyntaxKind.OpenParenBraceToken) {
+            braceDepth++;
+        }
+        if (token === SyntaxKind.TemplateHead || token === SyntaxKind.TemplateMiddle) {
+            templateDepths.push(braceDepth);
+        }
+
+        if (scanner.getTokenStart() > scanner.getTokenFullStart() && !result.endsWith(" ")) {
+            result += " ";
+        }
+        const text = scanner.getTokenText();
+        result += token >= SyntaxKind.FirstLiteralToken && token <= SyntaxKind.LastTemplateToken
+            ? text.replace(/\\(?:\r\n|[^])|\r\n|[\r\n]/g, m => m[0] !== "\\" ? "\\n" : isLineBreak(m.charCodeAt(1)) ? "" : m)
+            : text.replace(/\s+/g, " "); // `(` takes the blanks after it into its token
+    }
+    return result.trim();
 }
 
 /** @internal */

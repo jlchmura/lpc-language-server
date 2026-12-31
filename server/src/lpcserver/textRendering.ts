@@ -93,94 +93,18 @@ function getTagBody(tag: Proto.JSDocTagInfo, filePathConverter: IFilePathToResou
             return params ? ['', undefined!, params, docs] : undefined;
         }
     }
+    // The name is a display part of its own, so a `[name=default]` needs no parsing here.
+    if (tag.name === 'param' && tag.text && typeof tag.text !== 'string') {
+        const parts = tag.text;
+        const name = parts.findIndex(p => p.kind === 'parameterName');
+        if (name >= 0) {
+            const type = parts.slice(0, name).map(p => p.text).join('').trim();
+            const docs = convertLinkTags(parts.slice(name + 1), filePathConverter).trimStart().replace(separatorPattern, '');
+            return ['', type, parts[name].text, docs];
+        }
+    }
     // Optional leading `{type}` (as emitted for property-like tags), then the name.
-    const text = convertLinkTags(tag.text, filePathConverter);
-    const typed = text.match(/^(\{[^{}]*\})[ \t]+/);
-    const afterType = typed ? text.slice(typed[0].length) : text;
-    const name = bracketedNameLength(afterType) || afterType.match(/^\S+/)?.[0].length;
-    if (!name) {
-        return undefined;
-    }
-    return ['', typed?.[1]!, afterType.slice(0, name), afterType.slice(name).replace(/^\s*(?:-(?:\s+|$))?/, '')];
-}
-
-/**
- * The length of the character literal at `start`, `']'` or `'\\n'`, or 0 when there is none.
- * A lone quote is not one: LDMud writes a symbol as `'name` and a closure as `#'name`.
- */
-function characterLiteralLength(text: string, start: number): number {
-    return text[start] === "'" ? /^'(?:\\.[0-9a-fA-F]*|[^'\\\r\n])'/.exec(text.slice(start, start + 12))?.[0].length ?? 0 : 0;
-}
-
-/**
- * The index just past the string, or FluffOS template string, that opens at `start`. A
- * template's `${...}` holds code, which may hold literals and braces of its own.
- */
-function endOfQuoted(text: string, start: number): number {
-    const quote = text[start];
-    let i = start + 1;
-    while (i < text.length) {
-        const ch = text[i];
-        if (ch === '\\') {
-            i += 2;
-        }
-        else if (ch === quote) {
-            return i + 1;
-        }
-        else if (quote === '`' && ch === '$' && text[i + 1] === '{') {
-            let braces = 0;
-            for (i += 2; i < text.length;) {
-                const inner = text[i];
-                if (inner === '"' || inner === '`') {
-                    i = endOfQuoted(text, i);
-                    continue;
-                }
-                const character = characterLiteralLength(text, i);
-                if (character) {
-                    i += character;
-                    continue;
-                }
-                i++;
-                if (inner === '}' && braces-- === 0) break;
-                if (inner === '{') braces++;
-            }
-        }
-        else {
-            i++;
-        }
-    }
-    return text.length;
-}
-
-/**
- * The length of a leading `[name]` or `[name=default]`, or 0 when the text does not start
- * with one. The default is an expression, so it may hold spaces and brackets of its own:
- * `[opts=([ "depth": 1 ])]`.
- */
-function bracketedNameLength(text: string): number {
-    if (text[0] !== '[') {
-        return 0;
-    }
-    let depth = 0;
-    for (let i = 0; i < text.length; i++) {
-        const ch = text[i];
-        if (ch === '"' || ch === '`') {
-            i = endOfQuoted(text, i) - 1;
-        }
-        else if (characterLiteralLength(text, i)) {
-            i += characterLiteralLength(text, i) - 1;
-        }
-        else if (ch === '[') {
-            depth++;
-        }
-        else if (ch === ']' && --depth === 0) {
-            return i + 1;
-        }
-        else if (ch === '\n') {
-            break;
-        }
-    }
-    return 0;
+    return (convertLinkTags(tag.text, filePathConverter)).split(/^(?:(\{[^{}]*\})[ \t]+)?(\S+)\s*(?:-(?:\s+|$))?/);
 }
 
 /**
