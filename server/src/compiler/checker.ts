@@ -23555,7 +23555,8 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
                 declarations
                     ? mapDefined(declarations, d => d === declaration.parent ? declaration : isFunctionLike(d) ? tryCast(d.parameters[index], isParameter) : undefined)
                     : [declaration],
-                p => !isInMacroContext(p.name),
+                // a prototype may leave its parameters unnamed
+                p => !isInMacroContext(p.name ?? p),
             );
             return firstDefined(counterparts, p => defaultValueText(p.initializer, !!p.colonToken))
                 || firstDefined(counterparts, p => firstDefined(getJSDocParameterTags(p), tag => defaultValueText(tag.defaultExpression)));

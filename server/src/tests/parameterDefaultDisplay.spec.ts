@@ -261,6 +261,11 @@ describe("a default in the parameter list", () => {
         expect(one(`void g(int a, int b: (: 5 :));\nvoid g(int a, int b) {}\nvoid c() { g(1); }\n`, FluffOS, "g(").hover).toBe("function void g(int a, int b=5)");
     });
 
+    it("takes a prototype with unnamed parameters in its stride", () => {
+        expect(one(`void g(int, int);\nvoid g(int a, int b = 5) {}\nvoid c() { g(1); }\n`, LDMud, "g(").hover).toBe("function void g(int a, int b=5)");
+        expect(one(`void g(int, string);\nvoid c() { g(1, "x"); }\n`, FluffOS, "g(").hover).toMatch(/^function void g\(int \w*, string \w*\)$/);
+    });
+
     it("wins over a documented one", () => {
         expect(one(`/**\n * @param {int} [b=7] - B\n */\nvoid g(int a, int b = 5) {}\nvoid c() { g(1); }\n`, LDMud, "g(").hover).toBe("function void g(int a, int b=5)");
     });
