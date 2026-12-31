@@ -284,6 +284,17 @@ describe("a default in the parameter list", () => {
         expect(one(`#define ARG(n, v) int n: (: v :)\nvoid g(ARG(a, 5), ARG(b, 6)) {}\nvoid c() { g(); }\n`, FluffOS, "g(").hover).toBe("function void g(int a, int b)");
     });
 
+    it("keeps a multiplication sign that starts a line", () => {
+        expect(one(`void g(int n = 2\n    * 3, int m = 4 *\n    5) {}\nvoid c() { g(); }\n`, LDMud, "g(").hover).toBe("function void g(int n=2 * 3, int m=4 * 5)");
+        expect(one(`void g(int n: (: 2\n    * 3 :)) {}\nvoid c() { g(); }\n`, FluffOS, "g(").hover).toBe("function void g(int n=2 * 3)");
+    });
+
+    it("reads a default in a header by the driver's rules", () => {
+        const header = "void g(string s: (: `http://x  y` :), int n: (: 2\n    * 3 :));\n";
+        const files = { "test.c": `#include "/inc.h"\nvoid c() { g(); }\n`, "inc.h": header };
+        expect(display(files, FluffOS, "g(").hover).toBe("function void g(string s=`http://x  y`, int n=2 * 3)");
+    });
+
     it("is kept to one line, and cut short when long", () => {
         const { hover } = one(`void g(mapping m = ([\n    "alpha": 1,\n    "beta": 2,\n]), string s = "0123456789012345678901234567890123456789012345678901234567890123456789") {}\nvoid c() { g(); }\n`, LDMud, "g(");
         expect(hover).toBe(`function void g(mapping m=([ "alpha": 1, "beta": 2, ]), string s="01234567890123456789012345678901234567890123456789012345...)`);

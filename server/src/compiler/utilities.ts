@@ -399,10 +399,16 @@ export function getSourceFileOrIncludeOfNode(node: Node | undefined, topLevelInc
  * @internal
  */
 export function getSingleLineSourceTextOfNode(node: Node): string {
+    // The text is the include's when the node sits in one; the driver's rules are the file's
+    // that includes it, since an include carries no language settings of its own.
     const sourceFile = getSourceFileOrIncludeOfNode(node);
     if (!sourceFile) return "";
-    const scanner = createScanner(sourceFile.languageVersion, /*skipTrivia*/ true, /*shouldSkipNonParsableDirectives*/ false, sourceFile.languageVariant, sourceFile.text, /*onError*/ undefined, node.pos, node.end - node.pos);
-    scanner.setSkipJsDocLeadingAsterisks(isInJSDoc(node));
+    const { languageVersion, languageVariant } = getSourceFileOfNode(node) ?? sourceFile;
+    const scanner = createScanner(languageVersion, /*skipTrivia*/ true, /*shouldSkipNonParsableDirectives*/ false, languageVariant, sourceFile.text, /*onError*/ undefined, node.pos, node.end - node.pos);
+    // The setting is a counter: turning it off on a fresh scanner leaves it at -1, which reads as on.
+    if (isInJSDoc(node)) {
+        scanner.setSkipJsDocLeadingAsterisks(true);
+    }
     // The brace depth at each open `${`, to tell the `}` that resumes a template from any other.
     const templateDepths: number[] = [];
     let braceDepth = 0;
