@@ -412,7 +412,9 @@ function getEndOfQuotedLiteral(text: string, start: number): number {
 
 /**
  * Source text on one line: each run of whitespace between tokens becomes one space, while a
- * string or character literal keeps its own, since there it is part of the value.
+ * string or character literal keeps its own, since there it is part of the value. A line
+ * break inside a string (FluffOS allows one) is part of the value too, so it is written as
+ * the `\n` it stands for; a backslash at the end of a line only continues the string.
  *
  * @internal
  */
@@ -421,7 +423,7 @@ export function getSingleLineSourceText(text: string): string {
     for (let i = 0; i < text.length;) {
         const end = getEndOfQuotedLiteral(text, i);
         if (end >= 0) {
-            result += text.slice(i, end);
+            result += text.slice(i, end).replace(/\\\r?\n/g, "").replace(/\r?\n|\r/g, "\\n");
             i = end;
         }
         else if (/\s/.test(text[i])) {

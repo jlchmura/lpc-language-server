@@ -176,6 +176,14 @@ describe("a default in the parameter list", () => {
         expect(one(`void g(string s = "a \\"  b",\n    string t = "x" +\n      "y") {}\nvoid c() { g(); }\n`, LDMud, "g(").hover).toBe(`function void g(string s="a \\"  b", string t="x" + "y")`);
     });
 
+    it("stays on one line when a string default holds a line break", () => {
+        expect(one(`void g(string s: (: "a\n  b" :)) {}\nvoid c() { g(); }\n`, FluffOS, "g(").hover).toBe(`function void g(string s="a\\n  b")`);
+        expect(one(`void g(string s: (: "a\r\n  b" :)) {}\nvoid c() { g(); }\n`, FluffOS, "g(").hover).toBe(`function void g(string s="a\\n  b")`);
+        expect(one(`void g(string s = "a\\\n  b") {}\nvoid c() { g(); }\n`, LDMud, "g(").hover).toBe(`function void g(string s="a  b")`);
+        const documented = one(`/**\n * @param {string} [s="a\\\n  b"] - S\n */\nvarargs void g(string s) {}\nvoid c() { g(); }\n`, FluffOS, "g(");
+        expect(documented.hover).not.toContain("\n");
+    });
+
     it("leaves an LDMud closure default a closure", () => {
         expect(one(`void g(closure cl = (: 1 :)) {}\nvoid c() { g(); }\n`, LDMud, "g(").hover).toBe("function void g(closure cl=(: 1 :))");
     });
